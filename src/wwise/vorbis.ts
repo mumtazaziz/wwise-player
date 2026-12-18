@@ -360,7 +360,10 @@ function rebuildVorbisPacket(
 
 /** Joins the three Vorbis headers into the CodecPrivate of WebM, with Xiph lacing. */
 function laceVorbisHeaders(identification: Bytes, comment: Bytes, setup: Bytes): Bytes {
-  const lace = (size: number) => [...new Array(Math.floor(size / 255)).fill(255), size % 255];
+  const lace = (size: number) => [
+    ...Array.from({ length: Math.floor(size / 255) }, () => 255),
+    size % 255,
+  ];
   return concat([
     Uint8Array.of(2, ...lace(identification.length), ...lace(comment.length)),
     identification,

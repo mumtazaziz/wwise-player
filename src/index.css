@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --color-*: initial;
+  --color-page: light-dark(#f4f6f5, #141918);
+  --color-panel: light-dark(#fff, #1c2322);
+  --color-text: light-dark(#18211f, #e2e9e7);
+  --color-quiet: light-dark(#566461, #98a7a3);
+  --color-line: light-dark(#d3dbd8, #34403d);
+  --color-accent: light-dark(#0b6e5f, #55c7b2);
+  --color-picked: light-dark(#dcebe7, #243a35);
+  --color-added: light-dark(#ffe3b0, #5c4010);
+  --color-bad: light-dark(#a12a1c, #ff9d8f);
+  --color-remuxed: light-dark(#a3cfc6, #2f6a5f);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-page font-sans text-text;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-accent;
+  }
+}
