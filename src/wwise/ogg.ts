@@ -4,14 +4,13 @@
  */
 
 import { asciiBytes, type Bytes } from "./bytes.ts";
+import { OPUS_RATE } from "./opus.ts";
 import type { PacketSound } from "./sound.ts";
 
 /** Pages are closed once they hold this many bytes, like libogg's. */
 const OGG_PAGE_SIZE = 4096;
 /** A page can't have more segments than this. */
 const OGG_MAX_SEGMENTS = 255;
-/** Opus in Ogg always counts in samples of 48 kHz. */
-const OPUS_RATE = 48000;
 
 const OGG_CONTINUED = 1;
 const OGG_FIRST_PAGE = 2;
@@ -102,6 +101,7 @@ function buildOpusTags(): Bytes {
 
 /** Writes the whole sound. This reads every packet, so call it only when the file is wanted. */
 export function muxOgg(sound: PacketSound): Blob {
+  if (sound.ogg) return new Blob([sound.ogg], { type: "audio/ogg" });
   const { packets, codecDelay, totalSamples, vorbis } = sound;
   const writer = new OggWriter(Math.floor(Math.random() * 2 ** 32));
 

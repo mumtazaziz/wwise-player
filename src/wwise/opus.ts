@@ -2,6 +2,9 @@ import { asciiBytes, type Bytes } from "./bytes.ts";
 import { WwiseError } from "./errors.ts";
 import type { PacketSound, WemFile, WemFormat } from "./sound.ts";
 
+/** Opus always decodes to 48 kHz. */
+export const OPUS_RATE = 48000;
+
 const OPUS_FORMAT_SIZE = 36;
 
 /** Coupled streams and channel mapping of mapping family 1, by channel count. */
@@ -65,6 +68,7 @@ export function openOpus(file: WemFile): PacketSound {
     preRoll: 0.08,
     getPacket: (index) => data.subarray(offsets[index], offsets[index] + sizes[index]),
     vorbis: null,
+    ogg: null,
     truncated: file.truncated,
   };
 }

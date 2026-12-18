@@ -1,11 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { readTag } from "../src/wwise/bytes.ts";
+import { asciiBytes, concat, readTag } from "../src/wwise/bytes.ts";
 import { muxOgg } from "../src/wwise/ogg.ts";
 import type { PacketSound, PcmSound, Sound } from "../src/wwise/sound.ts";
 import { writeWav } from "../src/wwise/wav.ts";
 import { clusterEnd, muxInit, packetAtTime } from "../src/wwise/webm.ts";
 import { openWem, summarizeWem } from "../src/wwise/wem.ts";
-import { makeWem, pack } from "./files.ts";
+import { makeOggPage, makeWem, pack } from "./files.ts";
 
 function expectKind(sound: Sound, kind: "pcm"): PcmSound;
 function expectKind(sound: Sound, kind: "packets"): PacketSound;
@@ -30,6 +30,18 @@ test("keeps PCM samples as they are", async () => {
   expect(wav.getUint16(20, true)).toBe(1);
   expect(readTag(wav, 50)).toBe("data");
   expect(new Uint8Array(wav.buffer, 58)).toEqual(data);
+});
+
+test("keeps 24-bit PCM samples as they are", async () => {
+  const data = Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
+  const wem = makeWem({ tag: 0xfffe, channels: 2, bits: 24, blockAlign: 6, data });
+  const sound = expectKind(openWem(wem.buffer), "pcm");
+  expect(sound).toMatchObject({ codec: "pcm24", totalSamples: 2 });
+
+  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  expect(wav.getUint16(32, true)).toBe(6);
+  expect(wav.getUint16(34, true)).toBe(24);
+  expect(new Uint8Array(wav.buffer, 58)).toEqual(data.subarray(0, 12));
 });
 
 test("names the speakers of surround PCM in the WAV header", async () => {
@@ -92,6 +104,44 @@ test("finds Opus packets and remuxes them", async () => {
   expect(readTag(ogg, 28)).toBe("Opus");
 });
 
+/** Three packets: 20 ms, then 60 ms over two pages, then 2 x 10 ms. */
+function makeOggOpus(stated: number) {
+  const head = concat([
+    asciiBytes("OpusHead"),
+    pack([1, 1], [1, 1], [2, 312], [4, 44100], [2, 0], [1, 0]),
+  ]);
+  const long = new Uint8Array(300).fill(0x18);
+  const ogg = concat([
+    makeOggPage(2, 0, [19], head),
+    makeOggPage(0, 0, [8], asciiBytes("OpusTags")),
+    makeOggPage(0, 960, [2, 255], concat([Uint8Array.of(0xf8, 1), long.subarray(0, 255)])),
+    makeOggPage(5, 4400, [45, 3], concat([long.subarray(255), Uint8Array.of(0xf1, 2, 3)])),
+  ]);
+  const extra = pack([4, stated], [4, 0], [4, 0]);
+  return { ogg, wem: makeWem({ tag: 0x3040, bits: 0, extra, data: ogg }) };
+}
+
+test("takes the packets out of an Ogg Opus file", async () => {
+  const { ogg, wem } = makeOggOpus(4088);
+  const sound = expectKind(openWem(wem.buffer), "packets");
+  expect(sound).toMatchObject({ codec: "ogg-opus", totalSamples: 4088, codecDelay: 312 });
+  expect([...sound.packets.sizes]).toEqual([2, 300, 3]);
+  expect([...sound.packets.starts, sound.packets.end]).toEqual([0, 960, 3840, 4800]);
+  expect(sound.getPacket(1)).toEqual(new Uint8Array(300).fill(0x18));
+  expect(new Uint8Array(await muxOgg(sound).arrayBuffer())).toEqual(ogg);
+});
+
+test("uses the length in the Ogg file if the header has none", () => {
+  expect(openWem(makeOggOpus(0).wem.buffer).totalSamples).toBe(4400 - 312);
+});
+
+test("opens an Ogg Opus file that was cut off", async () => {
+  const { wem } = makeOggOpus(4088);
+  const sound = expectKind(openWem(wem.slice(0, -2).buffer), "packets");
+  expect(sound).toMatchObject({ truncated: true, totalSamples: 3840 - 312, ogg: null });
+  expect(readTag(new DataView(await muxOgg(sound).arrayBuffer()), 0)).toBe("OggS");
+});
+
 test("opens what there is of a sound that was cut off", () => {
   const wem = makeOpus();
   const sound = openWem(wem.slice(0, wem.length - 505).buffer);
@@ -115,7 +165,12 @@ test("summarizes a sound from its start", () => {
 test.each([
   ["no RIFF header", new Uint8Array(64), /not a WEM/],
   ["an unknown codec", makeWem({ tag: 0x1234, data: new Uint8Array(8) }), /0x1234/],
-  ["an Ogg Opus stream", makeWem({ tag: 0x3040, data: new Uint8Array(8) }), /Ogg Opus/],
+  ["no Ogg Opus", makeWem({ tag: 0x3040, data: new Uint8Array(8) }), /no Ogg Opus/],
+  [
+    "padded 24-bit PCM",
+    makeWem({ tag: 0xfffe, bits: 24, blockAlign: 4, data: new Uint8Array(8) }),
+    /padded/,
+  ],
   ["no samples", makeWem({ tag: 0xfffe, data: new Uint8Array(0) }), /no complete piece/],
 ])("says what is wrong with %s", (_, file, message) => {
   expect(() => openWem(file.slice().buffer)).toThrow(message);

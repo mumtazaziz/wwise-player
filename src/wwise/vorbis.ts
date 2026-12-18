@@ -265,6 +265,7 @@ export function openVorbis(file: WemFile): PacketSound {
       modes: modeLong.length,
       blockSizes,
     },
+    ogg: null,
     truncated: file.truncated,
   };
 }

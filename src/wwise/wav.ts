@@ -15,7 +15,7 @@ export function writeWav(sound: PcmSound): Blob {
   const { format, samples, totalSamples } = sound;
   const { channels, sampleRate } = format;
   const isFloat = sound.codec === "float";
-  const bits = isFloat ? 32 : 16;
+  const bits = isFloat ? 32 : sound.codec === "pcm24" ? 24 : 16;
   const frameSize = (channels * bits) / 8;
   const tag = isFloat ? FORMAT_FLOAT : FORMAT_PCM;
   // With more than two channels, the header has to say which speakers they are for

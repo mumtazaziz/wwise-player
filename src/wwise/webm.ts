@@ -100,7 +100,7 @@ function packetTime(sound: PacketSound, index: number): number {
 /** Everything before the first cluster. */
 export function muxInit(sound: PacketSound): Bytes {
   const nanoseconds = (samples: number) => Math.round((samples * 1e9) / sound.format.sampleRate);
-  const isOpus = sound.codec === "opus";
+  const isOpus = sound.codec !== "vorbis";
 
   return concat([
     element(

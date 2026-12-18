@@ -39,7 +39,7 @@ interface SoundBase {
 /** A sound that is stored as samples, or was decoded to them. */
 export interface PcmSound extends SoundBase {
   readonly kind: "pcm";
-  readonly codec: "pcm" | "float" | "ptadpcm" | "ima";
+  readonly codec: "pcm" | "pcm24" | "float" | "ptadpcm" | "ima";
   /** Interleaved, and little-endian */
   readonly samples: Bytes;
 }
@@ -47,7 +47,7 @@ export interface PcmSound extends SoundBase {
 /** Where each packet is, and when it plays. All arrays have one item per packet. */
 export interface PacketIndex {
   readonly count: number;
-  /** From the start of the data chunk */
+  /** From the start of the sound's `source` */
   readonly offsets: Uint32Array;
   readonly sizes: Uint32Array;
   /** First sample that the packet produces */
@@ -82,11 +82,11 @@ export interface VorbisRebuild {
 /** A sound made of packets, which is ready to be remuxed. */
 export interface PacketSound extends SoundBase {
   readonly kind: "packets";
-  readonly codec: "vorbis" | "opus";
+  readonly codec: "vorbis" | "opus" | "ogg-opus";
   /** For MediaSource.addSourceBuffer */
   readonly mimeType: string;
   readonly packets: PacketIndex;
-  /** The data chunk, which the packet offsets refer to */
+  /** What the packet offsets refer to: the data chunk, or the joined packets of an Ogg file */
   readonly source: Bytes;
   readonly codecPrivate: Bytes;
   /** Samples to drop at the start, for Opus */
@@ -96,6 +96,8 @@ export interface PacketSound extends SoundBase {
   /** Returns the packet as WebM and Ogg need it */
   readonly getPacket: (index: number) => Bytes;
   readonly vorbis: VorbisRebuild | null;
+  /** The Ogg file that the WEM already holds, if it is whole */
+  readonly ogg: Bytes | null;
 }
 
 export type Sound = PcmSound | PacketSound;

@@ -113,3 +113,14 @@ export function makePackage(tables: {
     ...payload,
   ]);
 }
+
+/** Makes one page of an Ogg file. It has no checksum. */
+export function makeOggPage(
+  flags: number,
+  granule: number,
+  lacing: readonly number[],
+  body: Uint8Array,
+): Bytes {
+  const header = pack([1, 0], [1, flags], [8, granule], [4, 7], [4, 0], [4, 0], [1, lacing.length]);
+  return concat([asciiBytes("OggS"), header, Uint8Array.from(lacing), body]);
+}

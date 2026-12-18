@@ -4,6 +4,7 @@ import { progressAtom } from "../state.ts";
 import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks.ts";
 import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound.ts";
 import { packetAtTime } from "../wwise/webm.ts";
+import { isPlainPcm } from "../wwise/wem.ts";
 import { formatNumber, formatSize } from "./format.ts";
 
 /** Explains what it took to make the sound playable. */
@@ -20,13 +21,24 @@ export function Rebuild({ file, sound }: { file: Blob; sound: Sound }) {
 
 function RebuildContent({ file, sound }: { file: Blob; sound: Sound }) {
   if (sound.kind === "pcm") {
-    return sound.codec === "pcm" || sound.codec === "float" ? (
+    return isPlainPcm(sound.codec) ? (
       <p>Only the header. The samples are copied as they are to a WAV file.</p>
     ) : (
       <p>
         Nothing: browsers don&rsquo;t know this codec, so the sound was decoded to 16-bit PCM and
         put in a WAV file. Each block has 64 samples per channel in 36 bytes. A block starts with
         its own state, so it can be decoded without the ones before it.
+      </p>
+    );
+  }
+  if (sound.codec === "ogg-opus") {
+    return (
+      <p>
+        Only the container. This WEM has a whole Ogg Opus file inside, but browsers can&rsquo;t
+        stream Ogg in pieces. The Opus packets are copied as they are to WebM.{" "}
+        {sound.ogg
+          ? "Download as Ogg gives you the file from the WEM, unchanged."
+          : "The file is cut off, so Download as Ogg makes a new one from what is there."}
       </p>
     );
   }
