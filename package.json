@@ -1,6 +1,7 @@
 {
   "name": "@mumtazaziz/wwise-player",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vp dev",
