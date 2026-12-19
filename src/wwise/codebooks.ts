@@ -1,6 +1,6 @@
 /**
  * The Vorbis codebooks that WEM files refer to by index instead of storing them. They are those of
- * aoTuV beta 6.03. Made by scripts/make-codebooks.mjs: do not edit.
+ * aoTuV beta 6.03. Made by scripts/make-codebooks.ts: do not edit.
  *
  * aoTuV - Copyright (c) 2003-2011 Aoyumi
  * libvorbis - Copyright (c) 2002-2010 Xiph.org Foundation

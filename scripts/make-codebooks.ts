@@ -5,12 +5,32 @@
  * this, unpack https://ao-yumi.github.io/aotuv_web/source_code/libvorbis-aotuv_b6.03.tar.bz2
  * (SHA-256 95455420f07e4b3abdf32bda9f5921e9ed3f1afdc3739098dc090150a42fd7fd), then:
  *
- *     node scripts/make-codebooks.mjs <the unpacked folder>
+ *     node scripts/make-codebooks.ts <the unpacked folder>
  *     vp fmt src/wwise/codebooks.ts
  */
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { bitLength, BitWriter } from "../src/wwise/bits.ts";
+import type { Bytes } from "../src/wwise/bytes.ts";
+
+interface Codebook {
+  readonly dimensions: number;
+  readonly entries: number;
+  /** In bits, of the codeword of each entry. 0 if the entry is unused */
+  readonly lengths: readonly number[];
+  readonly lookup: Lookup | null;
+}
+
+/** The vectors that the entries stand for. */
+interface Lookup {
+  /** In Vorbis's own 32-bit float format, like delta */
+  readonly minimum: number;
+  readonly delta: number;
+  readonly valueBits: number;
+  /** 0 or 1 */
+  readonly cumulative: number;
+  readonly values: readonly number[];
+}
 
 /** In Wwise's order. The fourth file, res_books_51.h, is for surround sound: Wwise leaves it out. */
 const HEADERS = [
@@ -20,15 +40,15 @@ const HEADERS = [
 ];
 
 /** Reads the static_codebook tables of a header, in order. */
-function readCodebooks(source) {
+function readCodebooks(source: string): Codebook[] {
   const text = source.replace(/\/\*[\s\S]*?\*\//g, "");
-  const split = (list) =>
+  const split = (list: string) =>
     list
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
 
-  const arrays = new Map();
+  const arrays = new Map<string, number[]>();
   for (const [, name, items] of text.matchAll(/(?:long|char)\s+(\w+)\[\]\s*=\s*\{([^}]*)\}/g))
     arrays.set(name, split(items).map(Number));
 
@@ -46,14 +66,15 @@ function readCodebooks(source) {
         dimensions,
         entries,
         lengths,
-        lookup: lookupType === 1 ? { minimum, delta, valueBits, cumulative, values } : null,
+        lookup:
+          values && lookupType === 1 ? { minimum, delta, valueBits, cumulative, values } : null,
       };
     },
   );
 }
 
 /** Writes a codebook in Wwise's compact form: the reverse of expandCodebook in vorbis.ts. */
-function packCodebook({ dimensions, entries, lengths, lookup }) {
+function packCodebook({ dimensions, entries, lengths, lookup }: Codebook): Bytes {
   const output = new BitWriter();
   output.write(dimensions, 4);
   output.write(entries, 14);
@@ -105,7 +126,7 @@ writeFileSync(
   join(import.meta.dirname, "../src/wwise/codebooks.ts"),
   `/**
  * The Vorbis codebooks that WEM files refer to by index instead of storing them. They are those of
- * aoTuV beta 6.03. Made by scripts/make-codebooks.mjs: do not edit.
+ * aoTuV beta 6.03. Made by scripts/make-codebooks.ts: do not edit.
  *
  * aoTuV - Copyright (c) 2003-2011 Aoyumi
  * libvorbis - Copyright (c) 2002-2010 Xiph.org Foundation

@@ -70,6 +70,6 @@ vp run build  # Build the site to dist/
 
 The code is available under the [MIT License](LICENSE).
 
-The Vorbis codebooks in [`src/wwise/codebooks.ts`](src/wwise/codebooks.ts) come from [aoTuV](https://ao-yumi.github.io/aotuv_web/) and are under its [BSD-style license](public/aotuv-license.txt) instead. [`scripts/make-codebooks.mjs`](scripts/make-codebooks.mjs) makes that file from the source code of aoTuV.
+The Vorbis codebooks in [`src/wwise/codebooks.ts`](src/wwise/codebooks.ts) come from [aoTuV](https://ao-yumi.github.io/aotuv_web/) and are under its [BSD-style license](public/aotuv-license.txt) instead. [`scripts/make-codebooks.ts`](scripts/make-codebooks.ts) makes that file from the source code of aoTuV.
 
 This project is not affiliated with or endorsed by Audiokinetic. Wwise is a trademark of Audiokinetic Inc. The player comes with no game audio, so make sure that you are allowed to use the files you open.
