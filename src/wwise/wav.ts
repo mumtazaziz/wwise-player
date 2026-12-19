@@ -1,4 +1,4 @@
-import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE } from "./adpcm.ts";
+import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE, decodeAdpcm } from "./adpcm.ts";
 import { asciiBytes, type Bytes, concat } from "./bytes.ts";
 import type { AdpcmSound, PcmSound } from "./sound.ts";
 
@@ -36,8 +36,8 @@ function makeFormat(
   return view;
 }
 
-function makePcmFormat(sound: PcmSound): DataView<ArrayBuffer> {
-  const { channels, channelType, speakerMask, bitsPerSample: bits } = sound.format;
+function makePcmFormat(sound: PcmSound | AdpcmSound, bits: number): DataView<ArrayBuffer> {
+  const { channels, channelType, speakerMask } = sound.format;
   const tag = sound.codec === "float" ? FORMAT_FLOAT : FORMAT_PCM;
   const blockAlign = (channels * bits) / 8;
   if (channels <= 2) return makeFormat(sound, tag, bits, blockAlign, 1, 0);
@@ -71,32 +71,45 @@ function interleaveIma({ data, format }: AdpcmSound): Bytes {
   return output;
 }
 
+function makeImaFormat(sound: AdpcmSound): DataView<ArrayBuffer> {
+  const blockAlign = sound.format.channels * ADPCM_BLOCK_SIZE;
+  const view = makeFormat(sound, FORMAT_XBOX_IMA, 4, blockAlign, ADPCM_BLOCK_SAMPLES, 2);
+  view.setUint16(18, ADPCM_BLOCK_SAMPLES, true);
+  return view;
+}
+
+/** Decodes to 16-bit samples, which is exactly what the decoder works with. */
+function decodePtadpcm({ data, format, totalSamples }: AdpcmSound): Bytes {
+  const blocks = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const samples = decodeAdpcm("ptadpcm", blocks, format.channels, totalSamples);
+  return new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
+}
+
 /**
- * Writes a WAVE file without decoding anything. Samples and PTADPCM are the same as in the WEM,
- * and IMA ADPCM is only put in another order. The speakers are in the same order too.
+ * Writes a WAVE file. The speakers are in the same order as in the WEM.
+ *
+ * - PCM is copied as it is.
+ * - IMA ADPCM is only put in another order.
+ * - PTADPCM is decoded to PCM, because there is no WAVE format for it that players know.
  */
 export function writeWav(sound: PcmSound | AdpcmSound): Blob {
   let { data } = sound;
-  const chunks: Bytes[] = [];
-  if (sound.codec === "ptadpcm") {
-    // No WAVE format is made for this codec. Players that know it expect the header of Wwise.
-    const { buffer, byteOffset, byteLength } = sound.fmt;
-    chunks.push(chunk("fmt ", new Uint8Array(buffer, byteOffset, byteLength)));
+  let format: DataView<ArrayBuffer>;
+  if (sound.kind === "pcm") {
+    format = makePcmFormat(sound, sound.format.bitsPerSample);
+  } else if (sound.codec === "ima") {
+    format = makeImaFormat(sound);
+    data = interleaveIma(sound);
   } else {
-    let format: DataView<ArrayBuffer>;
-    if (sound.kind === "pcm") {
-      format = makePcmFormat(sound);
-    } else {
-      const blockAlign = sound.format.channels * ADPCM_BLOCK_SIZE;
-      format = makeFormat(sound, FORMAT_XBOX_IMA, 4, blockAlign, ADPCM_BLOCK_SAMPLES, 2);
-      format.setUint16(18, ADPCM_BLOCK_SAMPLES, true);
-      data = interleaveIma(sound);
-    }
-    const fact = new DataView(new ArrayBuffer(4));
-    fact.setUint32(0, sound.totalSamples, true);
-    chunks.push(chunk("fmt ", new Uint8Array(format.buffer)));
-    chunks.push(chunk("fact", new Uint8Array(fact.buffer)));
+    format = makePcmFormat(sound, 16);
+    data = decodePtadpcm(sound);
   }
+  const fact = new DataView(new ArrayBuffer(4));
+  fact.setUint32(0, sound.totalSamples, true);
+  const chunks = [
+    chunk("fmt ", new Uint8Array(format.buffer)),
+    chunk("fact", new Uint8Array(fact.buffer)),
+  ];
 
   const header = concat([asciiBytes("RIFF\0\0\0\0WAVE"), ...chunks, asciiBytes("data\0\0\0\0")]);
   const padding = data.length % 2;

@@ -206,7 +206,7 @@ function openPcm(file: WemFile, codec: (PcmSound | AdpcmSound)["codec"]): PcmSou
         message: "This WEM has an ADPCM block size that Wwise does not use.",
       });
     }
-    return { ...base, kind: "adpcm", codec, fmt, data };
+    return { ...base, kind: "adpcm", codec, data };
   }
   if (codec === "pcm24" && blockAlign !== format.channels * 3)
     throw new WwiseError({ message: "24-bit PCM with padded samples is not supported." });

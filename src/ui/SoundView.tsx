@@ -120,8 +120,8 @@ function ExportNote({ sound }: { sound: Sound }) {
   let note: string | null = null;
   if (sound.codec === "ptadpcm") {
     note =
-      "The WAV file keeps the PTADPCM, so most players can't open it. Only tools for game audio, " +
-      "such as vgmstream, know this codec.";
+      "The WAV file has the decoded audio, as 16-bit PCM. Nothing is lost, but the file is larger " +
+      "than the WEM.";
   } else if (sound.codec === "ima") {
     note =
       "The WAV file keeps the IMA ADPCM, in the variant of the Xbox. Players based on FFmpeg can " +

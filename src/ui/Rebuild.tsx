@@ -32,7 +32,10 @@ function RebuildContent({ file, sound }: { file: Blob; sound: Sound }) {
         </p>
         <p>
           Browsers can&rsquo;t stream plain samples in pieces, but they can stream FLAC. So the
-          samples are put in FLAC frames, uncompressed. A download isn&rsquo;t decoded.
+          samples are put in FLAC frames, uncompressed.{" "}
+          {sound.codec === "ptadpcm"
+            ? "A download has the same samples in a WAV file."
+            : "A download isn\u2019t decoded."}
         </p>
       </>
     );

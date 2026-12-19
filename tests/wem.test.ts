@@ -87,8 +87,12 @@ test("decodes PTADPCM", async () => {
   const wem = makeWem({ tag: 0x8311, bits: 4, blockAlign: 36, extra, data: block });
   const sound = expectKind(openWem(wem.buffer), "adpcm");
   expect(decode(sound)).toEqual([0, 10, 48, -26]);
-  // A WEM is a WAVE file already
-  expect(new Uint8Array(await writeWav(sound).arrayBuffer())).toEqual(wem);
+
+  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  expect(wav.getUint16(20, true)).toBe(1);
+  expect(wav.getUint16(32, true)).toBe(2);
+  expect(wav.getUint16(34, true)).toBe(16);
+  expect(new Uint8Array(wav.buffer, 58)).toEqual(pack([2, 0], [2, 10], [2, 48], [2, -26]));
 });
 
 test("decodes IMA ADPCM", async () => {

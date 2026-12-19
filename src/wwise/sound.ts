@@ -48,8 +48,6 @@ export interface PcmSound extends SoundBase {
 export interface AdpcmSound extends SoundBase {
   readonly kind: "adpcm";
   readonly codec: "ptadpcm" | "ima";
-  /** The whole "fmt " chunk */
-  readonly fmt: DataView<ArrayBuffer>;
   /** The blocks, as they are in the file */
   readonly data: Bytes;
 }

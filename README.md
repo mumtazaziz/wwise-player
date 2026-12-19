@@ -25,10 +25,10 @@ Play the sounds that games store with [Audiokinetic Wwise](https://www.audiokine
 | Ogg Opus (Wwise 2018–2019) | Ogg, as stored in the WEM   |
 | PCM, 16-bit and 24-bit     | WAV, with the samples as is |
 | PCM, 32-bit float          | WAV, with the samples as is |
-| PTADPCM                    | WAV, with the ADPCM as is   |
+| PTADPCM                    | WAV, decoded to 16-bit PCM  |
 | IMA ADPCM                  | WAV, as Xbox IMA ADPCM      |
 
-Downloads are never decoded. Few players know ADPCM in WAV files: for PTADPCM you need a tool for game audio such as [vgmstream](https://github.com/vgmstream/vgmstream), and for IMA ADPCM a recent FFmpeg.
+Only PTADPCM is decoded for a download, because there is no WAV format for it that players know. Nothing is lost, but the file is about 3.5 times as large as the WEM. Few players know the IMA ADPCM of the Xbox, but FFmpeg does, with one or two channels.
 
 24-bit PCM, 32-bit float, IMA ADPCM and Ogg Opus have only been tested with generated files. If one from a game doesn't work, please open an issue.
 
