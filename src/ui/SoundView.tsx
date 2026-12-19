@@ -1,10 +1,9 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactNode, useCallback } from "react";
-import { playbackAtom, progressAtom, soundAtom } from "../state.ts";
-import { muxOgg } from "../wwise/ogg.ts";
+import { downloadAtom, playbackAtom, progressAtom, soundAtom } from "../state.ts";
 import type { Sound } from "../wwise/sound.ts";
 import { getSpeakers, VORBIS_OUTPUT_ORDER } from "../wwise/speakers.ts";
-import { writeWav } from "../wwise/wav.ts";
 import { CODEC_NAMES } from "../wwise/wem.ts";
 import { BufferStrip } from "./BufferStrip.tsx";
 import { download } from "./download.ts";
@@ -31,6 +30,8 @@ export function SoundView(props: SoundProps) {
 
 function SoundDetails({ file, name, isEntry = false, sound }: SoundProps & { sound: Sound }) {
   const baseName = name.replace(/\.wem$/i, "");
+  const format = sound.kind === "packets" ? "Ogg" : "WAV";
+  const [exported, startExport] = useAtom(downloadAtom(file));
   return (
     <div className="space-y-5">
       {sound.truncated && (
@@ -43,17 +44,20 @@ function SoundDetails({ file, name, isEntry = false, sound }: SoundProps & { sou
       <Player file={file} sound={sound} autoPlay={isEntry} />
       <div>
         <div className="flex flex-wrap gap-3">
-          {sound.kind === "packets" ? (
-            <Button onClick={() => download(muxOgg(sound), `${baseName}.ogg`)}>
-              Download as Ogg
-            </Button>
-          ) : (
-            <Button onClick={() => download(writeWav(sound), `${baseName}.wav`)}>
-              Download as WAV
-            </Button>
-          )}
+          <Button
+            isBusy={exported.waiting}
+            onClick={() => startExport(`${baseName}.${format.toLowerCase()}`)}
+          >
+            Download as {format}
+          </Button>
           {isEntry && <Button onClick={() => download(file, name)}>Download as WEM</Button>}
         </div>
+        {AsyncResult.matchWithError(exported, {
+          onInitial: () => null,
+          onError: (error) => <Message isError>{error.message}</Message>,
+          onDefect: (defect) => <Message isError>Something went wrong. {String(defect)}</Message>,
+          onSuccess: () => null,
+        })}
         <ExportNote sound={sound} />
       </div>
       <Facts file={file} sound={sound} />
@@ -92,12 +96,20 @@ function AudioElement({ audio, autoPlay }: { audio: HTMLAudioElement; autoPlay: 
   return <div ref={ref} />;
 }
 
-function Button({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+interface ButtonProps {
+  readonly onClick: () => void;
+  /** Whether it is still at work, and takes no more clicks */
+  readonly isBusy?: boolean;
+  readonly children: ReactNode;
+}
+
+function Button({ onClick, isBusy = false, children }: ButtonProps) {
   return (
     <button
       type="button"
-      className="cursor-pointer rounded-md border border-accent bg-panel px-4 py-2 font-semibold text-accent hover:bg-accent hover:text-page"
-      onClick={onClick}
+      className="cursor-pointer rounded-md border border-accent bg-panel px-4 py-2 font-semibold text-accent hover:bg-accent hover:text-page aria-disabled:cursor-progress aria-disabled:opacity-60"
+      aria-disabled={isBusy}
+      onClick={isBusy ? undefined : onClick}
     >
       {children}
     </button>

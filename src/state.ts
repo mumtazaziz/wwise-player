@@ -1,6 +1,8 @@
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { exportWem } from "./export/export.ts";
 import { INITIAL_PROGRESS, openPlayback, type Progress } from "./player/playback.ts";
+import { download } from "./ui/download.ts";
 import { describe, type Entry, openContainer } from "./wwise/container.ts";
 import { attempt, toWwiseError } from "./wwise/errors.ts";
 import { openWem } from "./wwise/wem.ts";
@@ -46,6 +48,16 @@ export const soundAtom = perFile((file) =>
   ),
 );
 
+/** The sound as an ordinary audio file: Ogg or WAV. */
+const exportAtom = perFile((file) => Atom.make(exportWem(file)));
+
+/** Saves the sound under a name, and shows how that went. */
+export const downloadAtom = perFile((file) =>
+  Atom.fn((name: string, get) =>
+    Effect.map(get.result(exportAtom(file)), (exported) => download(exported, name)),
+  ),
+);
+
 export const progressAtom = perFile(() => Atom.make<Progress>(INITIAL_PROGRESS));
 
 /** The audio element that plays a file. Playback stops at once when nothing uses this any more. */
@@ -55,7 +67,10 @@ export const playbackAtom = perFile((file) =>
       const sound = yield* get.result(soundAtom(file));
       const progress = progressAtom(file);
       get.set(progress, INITIAL_PROGRESS);
-      return yield* openPlayback(sound, (value) => get.set(progress, value));
+      // Playback needs the WAV file too, so keep it for a download
+      if (sound.kind === "pcm") get.mount(exportAtom(file));
+      const wav = get.resultOnce(exportAtom(file));
+      return yield* openPlayback(sound, wav, (value) => get.set(progress, value));
     }),
   ).pipe(Atom.setIdleTTL(0)),
 );

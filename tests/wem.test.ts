@@ -14,8 +14,9 @@ function expectKind(sound: Sound, kind: Sound["kind"]): Sound {
   return sound;
 }
 
-const toInt16 = ({ samples }: PcmSound) => [
-  ...new Int16Array(samples.slice().buffer, 0, samples.length / 2),
+/** The samples after the header of the WAV file, which is 58 bytes for one or two channels. */
+const toInt16 = async (sound: PcmSound) => [
+  ...new Int16Array(await writeWav(sound).slice(58).arrayBuffer()),
 ];
 
 test("keeps PCM samples as they are", async () => {
@@ -56,16 +57,16 @@ test("names the speakers of surround PCM in the WAV header", async () => {
   expect(wav.getUint16(44, true)).toBe(3);
 });
 
-test("decodes PTADPCM", () => {
+test("decodes PTADPCM", async () => {
   // Starts at 0 and 10 on level 1, then code 15 (+28) and code 0 (-112, now on level 3)
   const block = new Uint8Array(36).fill(0x77);
   block.set([0, 0, 10, 0, 1, 0x0f]);
   const extra = pack([4, 4]);
   const wem = makeWem({ tag: 0x8311, bits: 4, blockAlign: 36, extra, data: block });
-  expect(toInt16(expectKind(openWem(wem.buffer), "pcm"))).toEqual([0, 10, 48, -26]);
+  expect(await toInt16(expectKind(openWem(wem.buffer), "pcm"))).toEqual([0, 10, 48, -26]);
 });
 
-test("decodes IMA ADPCM", () => {
+test("decodes IMA ADPCM", async () => {
   // Step 7: code 7 adds trunc(7 * 15 / 8) and goes to step 16, then code 8 subtracts 16 / 8
   const block = new Uint8Array(72);
   block.set([100, 0, 0, 0, 0x87]);
@@ -73,7 +74,7 @@ test("decodes IMA ADPCM", () => {
   const wem = makeWem({ tag: 2, channels: 2, bits: 4, blockAlign: 72, data: block });
   const sound = expectKind(openWem(wem.buffer), "pcm");
   expect(sound.totalSamples).toBe(64);
-  expect(toInt16(sound).slice(0, 6)).toEqual([100, -100, 113, -113, 111, -115]);
+  expect((await toInt16(sound)).slice(0, 6)).toEqual([100, -100, 113, -113, 111, -115]);
 });
 
 const PACKET_COUNT = 100;

@@ -36,12 +36,12 @@ interface SoundBase {
   readonly truncated: boolean;
 }
 
-/** A sound that is stored as samples, or was decoded to them. */
+/** A sound that is stored as samples, or as ADPCM, which is simple to decode to them. */
 export interface PcmSound extends SoundBase {
   readonly kind: "pcm";
   readonly codec: "pcm" | "pcm24" | "float" | "ptadpcm" | "ima";
-  /** Interleaved, and little-endian */
-  readonly samples: Bytes;
+  /** As it is in the file. PCM is interleaved and little-endian. */
+  readonly data: Bytes;
 }
 
 /** Where each packet is, and when it plays. All arrays have one item per packet. */

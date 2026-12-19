@@ -1,4 +1,5 @@
-import { asciiBytes } from "./bytes.ts";
+import { decodeAdpcm } from "./adpcm.ts";
+import { asciiBytes, type Bytes } from "./bytes.ts";
 import type { PcmSound } from "./sound.ts";
 
 const FORMAT_PCM = 1;
@@ -7,12 +8,21 @@ const FORMAT_EXTENSIBLE = 0xfffe;
 /** The end of the GUIDs that stand for a format tag in an extensible header. */
 const SUBFORMAT_TAIL = [0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71];
 
+/** The samples of a sound as a WAV file has them. ADPCM is decoded for this, all at once. */
+function getSamples({ codec, data, format, totalSamples }: PcmSound): Bytes {
+  if (codec !== "ptadpcm" && codec !== "ima") return data;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const samples = decodeAdpcm(codec, view, format.channels, totalSamples);
+  return new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
+}
+
 /**
  * Puts a standard WAVE header before the samples. They are the same as in the WEM, or what its
  * ADPCM decodes to. The speakers are in the same order too.
  */
 export function writeWav(sound: PcmSound): Blob {
-  const { format, samples, totalSamples } = sound;
+  const { format, totalSamples } = sound;
+  const samples = getSamples(sound);
   const { channels, sampleRate } = format;
   const isFloat = sound.codec === "float";
   const bits = isFloat ? 32 : sound.codec === "pcm24" ? 24 : 16;

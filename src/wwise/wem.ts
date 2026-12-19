@@ -1,4 +1,4 @@
-import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE, decodeAdpcm } from "./adpcm.ts";
+import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE } from "./adpcm.ts";
 import { readTag } from "./bytes.ts";
 import { WwiseError } from "./errors.ts";
 import { openOggOpus } from "./oggopus.ts";
@@ -157,7 +157,7 @@ export function summarizeWem(head: DataView<ArrayBuffer>, fileSize: number): Wem
   };
 }
 
-/** Finds the packets of a sound and rebuilds its codec headers, or decodes it to samples. */
+/** Finds the packets of a sound and rebuilds its codec headers, or finds its samples. */
 export function openWem(buffer: ArrayBuffer): Sound {
   const { fmt, seek, dataStart, dataSize } = readChunks(new DataView(buffer));
   const format = parseFormat(fmt);
@@ -202,14 +202,9 @@ function openPcm(file: WemFile, codec: PcmSound["codec"]): PcmSound {
     if (codec === "pcm24" && blockAlign !== format.channels * 3)
       throw new WwiseError({ message: "24-bit PCM with padded samples is not supported." });
     const size = (totalSamples * format.channels * format.bitsPerSample) / 8;
-    return { ...base, samples: data.subarray(0, size) };
+    return { ...base, data: data.subarray(0, size) };
   }
   if (blockAlign !== format.channels * ADPCM_BLOCK_SIZE)
     throw new WwiseError({ message: "This WEM has an ADPCM block size that Wwise does not use." });
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  const samples = decodeAdpcm(codec, view, format.channels, totalSamples);
-  return {
-    ...base,
-    samples: new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength),
-  };
+  return { ...base, data };
 }

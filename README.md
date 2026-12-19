@@ -38,12 +38,13 @@ Play the sounds that games store with [Audiokinetic Wwise](https://www.audiokine
 
 ## How it works
 
-Browsers can stream audio in pieces through [Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API), but they don't know Wwise's formats. The player finds the packets in a WEM, puts back what Wwise left out, and writes about a second of WebM at a time, shortly before it is needed. PCM and ADPCM become a WAV file instead.
+Browsers can stream audio in pieces through [Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API), but they don't know Wwise's formats. The player finds the packets in a WEM, puts back what Wwise left out, and writes about a second of WebM at a time, shortly before it is needed. PCM and ADPCM become a WAV file instead. That and the Ogg file for a download need the whole sound, so a worker makes them and the page stays responsive.
 
 | Folder                     | Contents                                            |
 | -------------------------- | --------------------------------------------------- |
 | [`src/wwise`](src/wwise)   | Reads Wwise files, and writes WebM, Ogg and WAV     |
 | [`src/player`](src/player) | Feeds the audio element and keeps the buffer filled |
+| [`src/export`](src/export) | Makes Ogg and WAV files in a worker                 |
 | [`src/ui`](src/ui)         | The interface                                       |
 | [`tests`](tests)           | Tests, which make their own small Wwise files       |
 

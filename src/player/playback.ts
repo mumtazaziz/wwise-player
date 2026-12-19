@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { WwiseError } from "../wwise/errors.ts";
-import type { PcmSound, Sound } from "../wwise/sound.ts";
-import { writeWav } from "../wwise/wav.ts";
+import type { Sound } from "../wwise/sound.ts";
 import { feed } from "./feed.ts";
 import { addRange, type Range } from "./ranges.ts";
 import { connectSpeakers } from "./surround.ts";
@@ -19,9 +18,13 @@ export interface Progress {
 
 export const INITIAL_PROGRESS: Progress = { position: 0, buffered: [], remuxed: [], error: null };
 
-const playWav = Effect.fnUntraced(function* (audio: HTMLAudioElement, sound: PcmSound) {
+const playWav = Effect.fnUntraced(function* (
+  audio: HTMLAudioElement,
+  wav: Effect.Effect<Blob, WwiseError>,
+) {
+  const file = yield* wav;
   const url = yield* Effect.acquireRelease(
-    Effect.sync(() => URL.createObjectURL(writeWav(sound))),
+    Effect.sync(() => URL.createObjectURL(file)),
     (url) => Effect.sync(() => URL.revokeObjectURL(url)),
   );
   audio.src = url;
@@ -43,9 +46,12 @@ const failure = (audio: HTMLAudioElement): Effect.Effect<never, WwiseError> =>
  *
  * The element is always a new one: once it has been connected to an AudioContext, it can't be freed
  * from it.
+ *
+ * @param wav The sound as a WAV file. It is only used if the sound has no packets.
  */
 export const openPlayback = Effect.fn("openPlayback")(function* (
   sound: Sound,
+  wav: Effect.Effect<Blob, WwiseError>,
   onProgress: (progress: Progress) => void,
 ) {
   const audio = yield* Effect.acquireRelease(
@@ -94,7 +100,7 @@ export const openPlayback = Effect.fn("openPlayback")(function* (
           onRemux: (packets) => report({ remuxed: addRange(progress.remuxed, packets) }),
           onBuffer: () => report({}),
         })
-      : playWav(audio, sound);
+      : playWav(audio, wav);
   yield* play.pipe(
     Effect.raceFirst(failure(audio)),
     Effect.catchTag("WwiseError", (error) => Effect.sync(() => report({ error }))),
