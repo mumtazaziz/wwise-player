@@ -25,7 +25,10 @@ Play the sounds that games store with [Audiokinetic Wwise](https://www.audiokine
 | Ogg Opus (Wwise 2018–2019) | Ogg, as stored in the WEM   |
 | PCM, 16-bit and 24-bit     | WAV, with the samples as is |
 | PCM, 32-bit float          | WAV, with the samples as is |
-| PTADPCM and IMA ADPCM      | WAV, decoded to 16-bit PCM  |
+| PTADPCM                    | WAV, with the ADPCM as is   |
+| IMA ADPCM                  | WAV, as Xbox IMA ADPCM      |
+
+Downloads are never decoded. Few players know ADPCM in WAV files: for PTADPCM you need a tool for game audio such as [vgmstream](https://github.com/vgmstream/vgmstream), and for IMA ADPCM a recent FFmpeg.
 
 24-bit PCM, 32-bit float, IMA ADPCM and Ogg Opus have only been tested with generated files. If one from a game doesn't work, please open an issue.
 
@@ -38,15 +41,15 @@ Play the sounds that games store with [Audiokinetic Wwise](https://www.audiokine
 
 ## How it works
 
-Browsers can stream audio in pieces through [Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API), but they don't know Wwise's formats. The player finds the packets in a WEM, puts back what Wwise left out, and writes about a second of WebM at a time, shortly before it is needed. PCM and ADPCM become a WAV file instead. That and the Ogg file for a download need the whole sound, so a worker makes them and the page stays responsive.
+Browsers can stream audio in pieces through [Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API), but they don't know Wwise's formats. The player finds the packets in a WEM, puts back what Wwise left out, and writes about a second of WebM at a time, shortly before it is needed. ADPCM is decoded a second at a time in the same way, and goes into MP4 as uncompressed FLAC, because browsers can't stream plain samples. PCM becomes a WAV file instead. That and the files for a download need the whole sound, so a worker makes them and the page stays responsive.
 
-| Folder                     | Contents                                            |
-| -------------------------- | --------------------------------------------------- |
-| [`src/wwise`](src/wwise)   | Reads Wwise files, and writes WebM, Ogg and WAV     |
-| [`src/player`](src/player) | Feeds the audio element and keeps the buffer filled |
-| [`src/export`](src/export) | Makes Ogg and WAV files in a worker                 |
-| [`src/ui`](src/ui)         | The interface                                       |
-| [`tests`](tests)           | Tests, which make their own small Wwise files       |
+| Folder                     | Contents                                             |
+| -------------------------- | ---------------------------------------------------- |
+| [`src/wwise`](src/wwise)   | Reads Wwise files, and writes WebM, MP4, Ogg and WAV |
+| [`src/player`](src/player) | Feeds the audio element and keeps the buffer filled  |
+| [`src/export`](src/export) | Makes Ogg and WAV files in a worker                  |
+| [`src/ui`](src/ui)         | The interface                                        |
+| [`tests`](tests)           | Tests, which make their own small Wwise files        |
 
 It is built with [React](https://react.dev/), [Effect](https://effect.website/) and [Tailwind CSS](https://tailwindcss.com/).
 

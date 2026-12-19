@@ -3,7 +3,7 @@ import { readTag } from "./bytes.ts";
 import { WwiseError } from "./errors.ts";
 import { openOggOpus } from "./oggopus.ts";
 import { openOpus, OPUS_RATE } from "./opus.ts";
-import type { PcmSound, Sound, WemFile, WemFormat } from "./sound.ts";
+import type { AdpcmSound, PcmSound, Sound, WemFile, WemFormat } from "./sound.ts";
 import { openVorbis } from "./vorbis.ts";
 
 type Codec = Sound["codec"];
@@ -118,7 +118,11 @@ function getStatedSamples(fmt: DataView, codec: Codec): number | null {
 }
 
 /** How many samples per channel there are in some bytes of PCM or ADPCM. */
-function countSamples(format: WemFormat, codec: PcmSound["codec"], size: number): number {
+function countSamples(
+  format: WemFormat,
+  codec: (PcmSound | AdpcmSound)["codec"],
+  size: number,
+): number {
   if (isPlainPcm(codec)) return Math.floor(size / ((format.channels * format.bitsPerSample) / 8));
   return Math.floor(size / (format.channels * ADPCM_BLOCK_SIZE)) * ADPCM_BLOCK_SAMPLES;
 }
@@ -184,27 +188,28 @@ export function openWem(buffer: ArrayBuffer): Sound {
   return sound;
 }
 
-function openPcm(file: WemFile, codec: PcmSound["codec"]): PcmSound {
+function openPcm(file: WemFile, codec: (PcmSound | AdpcmSound)["codec"]): PcmSound | AdpcmSound {
   const { format, fmt, data } = file;
   const present = countSamples(format, codec, data.length);
   const totalSamples = Math.min(getStatedSamples(fmt, codec) ?? Infinity, present);
   const base = {
-    kind: "pcm",
-    codec,
     format,
     totalSamples,
     duration: totalSamples / format.sampleRate,
     truncated: file.truncated,
-  } as const;
+  };
 
   const blockAlign = fmt.getUint16(12, true);
-  if (codec !== "ptadpcm" && codec !== "ima") {
-    if (codec === "pcm24" && blockAlign !== format.channels * 3)
-      throw new WwiseError({ message: "24-bit PCM with padded samples is not supported." });
-    const size = (totalSamples * format.channels * format.bitsPerSample) / 8;
-    return { ...base, data: data.subarray(0, size) };
+  if (codec === "ptadpcm" || codec === "ima") {
+    if (blockAlign !== format.channels * ADPCM_BLOCK_SIZE) {
+      throw new WwiseError({
+        message: "This WEM has an ADPCM block size that Wwise does not use.",
+      });
+    }
+    return { ...base, kind: "adpcm", codec, fmt, data };
   }
-  if (blockAlign !== format.channels * ADPCM_BLOCK_SIZE)
-    throw new WwiseError({ message: "This WEM has an ADPCM block size that Wwise does not use." });
-  return { ...base, data };
+  if (codec === "pcm24" && blockAlign !== format.channels * 3)
+    throw new WwiseError({ message: "24-bit PCM with padded samples is not supported." });
+  const size = (totalSamples * format.channels * format.bitsPerSample) / 8;
+  return { ...base, kind: "pcm", codec, data: data.subarray(0, size) };
 }

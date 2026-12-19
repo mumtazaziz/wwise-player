@@ -1,23 +1,21 @@
 import { expect, test } from "vite-plus/test";
+import { decodeAdpcm } from "../src/wwise/adpcm.ts";
 import { asciiBytes, concat, readTag } from "../src/wwise/bytes.ts";
+import { decodeToPieces } from "../src/wwise/mp4.ts";
 import { muxOgg } from "../src/wwise/ogg.ts";
-import type { PacketSound, PcmSound, Sound } from "../src/wwise/sound.ts";
+import type { AdpcmSound, PacketSound, PcmSound, Sound } from "../src/wwise/sound.ts";
 import { writeWav } from "../src/wwise/wav.ts";
 import { clusterEnd, muxInit, packetAtTime } from "../src/wwise/webm.ts";
 import { openWem, summarizeWem } from "../src/wwise/wem.ts";
 import { makeOggPage, makeWem, pack } from "./files.ts";
 
 function expectKind(sound: Sound, kind: "pcm"): PcmSound;
+function expectKind(sound: Sound, kind: "adpcm"): AdpcmSound;
 function expectKind(sound: Sound, kind: "packets"): PacketSound;
 function expectKind(sound: Sound, kind: Sound["kind"]): Sound {
   expect(sound.kind).toBe(kind);
   return sound;
 }
-
-/** The samples after the header of the WAV file, which is 58 bytes for one or two channels. */
-const toInt16 = async (sound: PcmSound) => [
-  ...new Int16Array(await writeWav(sound).slice(58).arrayBuffer()),
-];
 
 test("keeps PCM samples as they are", async () => {
   const data = pack([2, 1], [2, -2], [2, 32767], [2, -32768]);
@@ -57,13 +55,40 @@ test("names the speakers of surround PCM in the WAV header", async () => {
   expect(wav.getUint16(44, true)).toBe(3);
 });
 
+/** Decodes the whole sound through the pieces for playback, and takes the samples out of them. */
+function decode(sound: AdpcmSound): number[] {
+  const pieces = decodeToPieces(sound);
+  const { channels } = sound.format;
+  const samples: number[] = [];
+  for (let first = 0; first < pieces.frameCount; first++) {
+    const segment = pieces.makeSegment(first, first + 1);
+    const count = Math.min(sound.totalSamples - first * 4096, 4096);
+    // The frame ends with a checksum. Before that, each channel has a byte and its samples.
+    const view = new DataView(segment.buffer, segment.length - 2 - channels * (1 + count * 2));
+    for (let i = 0; i < count; i++) {
+      for (let channel = 0; channel < channels; channel++)
+        samples.push(view.getInt16(channel * (1 + count * 2) + 1 + i * 2));
+    }
+  }
+  return samples;
+}
+
+/** The FLAC frame that stands alone in a segment. */
+const getFrame = (segment: Uint8Array) => {
+  const text = String.fromCharCode(...segment);
+  return segment.subarray(text.indexOf("mdat") + 4);
+};
+
 test("decodes PTADPCM", async () => {
   // Starts at 0 and 10 on level 1, then code 15 (+28) and code 0 (-112, now on level 3)
   const block = new Uint8Array(36).fill(0x77);
   block.set([0, 0, 10, 0, 1, 0x0f]);
   const extra = pack([4, 4]);
   const wem = makeWem({ tag: 0x8311, bits: 4, blockAlign: 36, extra, data: block });
-  expect(await toInt16(expectKind(openWem(wem.buffer), "pcm"))).toEqual([0, 10, 48, -26]);
+  const sound = expectKind(openWem(wem.buffer), "adpcm");
+  expect(decode(sound)).toEqual([0, 10, 48, -26]);
+  // A WEM is a WAVE file already
+  expect(new Uint8Array(await writeWav(sound).arrayBuffer())).toEqual(wem);
 });
 
 test("decodes IMA ADPCM", async () => {
@@ -72,9 +97,35 @@ test("decodes IMA ADPCM", async () => {
   block.set([100, 0, 0, 0, 0x87]);
   block.set([0x9c, 0xff, 0, 0, 0x8f], 36);
   const wem = makeWem({ tag: 2, channels: 2, bits: 4, blockAlign: 72, data: block });
-  const sound = expectKind(openWem(wem.buffer), "pcm");
+  const sound = expectKind(openWem(wem.buffer), "adpcm");
   expect(sound.totalSamples).toBe(64);
-  expect((await toInt16(sound)).slice(0, 6)).toEqual([100, -100, 113, -113, 111, -115]);
+  expect(decode(sound).slice(0, 6)).toEqual([100, -100, 113, -113, 111, -115]);
+
+  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  expect(wav.getUint16(20, true)).toBe(0x69);
+  expect(wav.getUint16(38, true)).toBe(64);
+  expect(readTag(wav, 52)).toBe("data");
+  // The first 4 bytes of each channel, then the next 4
+  const start = pack([4, 100], [4, 0xff9c], [4, 0x87], [4, 0x8f]);
+  expect(new Uint8Array(wav.buffer, 60, 16)).toEqual(start);
+});
+
+test("decodes ADPCM from any frame", () => {
+  const blocks = 130; // Two FLAC frames, and a short one
+  const data = Uint8Array.from({ length: blocks * 36 }, (_, i) => (i % 36 < 5 ? 0 : i * 7));
+  const wem = makeWem({ tag: 0x8311, bits: 4, blockAlign: 36, data });
+  const sound = expectKind(openWem(wem.buffer), "adpcm");
+  const pieces = decodeToPieces(sound);
+  expect(pieces.frameCount).toBe(3);
+  expect(pieces.getFrameAt(0)).toBe(0);
+  expect(pieces.getFrameAt(8192 / 48000)).toBe(2);
+  expect(pieces.getSegmentEnd(0)).toBe(3);
+
+  const samples = [...decodeAdpcm("ptadpcm", new DataView(data.buffer), 1, blocks * 64)];
+  expect(decode(sound)).toEqual(samples);
+
+  const frame = getFrame(pieces.makeSegment(2, 3));
+  expect([...frame.subarray(0, 7)]).toEqual([0xff, 0xf8, 0x70, 0x08, 2, 0, 127]);
 });
 
 const PACKET_COUNT = 100;

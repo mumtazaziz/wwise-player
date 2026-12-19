@@ -118,8 +118,14 @@ function Button({ onClick, isBusy = false, children }: ButtonProps) {
 
 function ExportNote({ sound }: { sound: Sound }) {
   let note: string | null = null;
-  if (sound.codec === "ptadpcm" || sound.codec === "ima") {
-    note = "The WAV file has the decoded audio, as 16-bit PCM.";
+  if (sound.codec === "ptadpcm") {
+    note =
+      "The WAV file keeps the PTADPCM, so most players can't open it. Only tools for game audio, " +
+      "such as vgmstream, know this codec.";
+  } else if (sound.codec === "ima") {
+    note =
+      "The WAV file keeps the IMA ADPCM, in the variant of the Xbox. Players based on FFmpeg can " +
+      "open it, but many others can't.";
   } else if (sound.codec === "vorbis" && sound.format.channels in VORBIS_OUTPUT_ORDER) {
     const names = getSpeakers(sound.format).map(([name]) => name);
     note =

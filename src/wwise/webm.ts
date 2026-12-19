@@ -6,6 +6,7 @@
  */
 
 import { asciiBytes, type Bytes, concat } from "./bytes.ts";
+import type { SoundPieces } from "./pieces.ts";
 import type { PacketSound } from "./sound.ts";
 
 const EBML = {
@@ -213,4 +214,16 @@ export function packetAtTime(sound: PacketSound, seconds: number): number {
   }
   // The first two Vorbis packets both start at 0, and the second needs the first
   return low === 1 && starts[1] === 0 ? 0 : low;
+}
+
+/** Remuxes the packets for playback. Nothing is remuxed before it is needed. */
+export function remuxToPieces(sound: PacketSound): SoundPieces {
+  return {
+    mimeType: sound.mimeType,
+    frameCount: sound.packets.count,
+    makeStart: () => muxInit(sound),
+    getSegmentEnd: (first) => clusterEnd(sound, first),
+    makeSegment: (first, last) => muxCluster(sound, first, last),
+    getFrameAt: (seconds) => packetAtTime(sound, seconds),
+  };
 }

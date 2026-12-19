@@ -1,17 +1,16 @@
 import { Effect, Queue } from "effect";
 import { attempt, WwiseError } from "../wwise/errors.ts";
-import type { PacketSound } from "../wwise/sound.ts";
-import { clusterEnd, muxCluster, muxInit, packetAtTime } from "../wwise/webm.ts";
+import type { SoundPieces } from "../wwise/pieces.ts";
 import type { Range } from "./ranges.ts";
 
-/** How far ahead of the playback position to remux, in seconds. */
+/** How far ahead of the playback position to add segments, in seconds. */
 const BUFFER_AHEAD = 20;
 /** How much to keep behind the playback position, in seconds. */
 const BUFFER_BEHIND = 20;
 
 export interface FeedEvents {
-  /** These packets have been remuxed. */
-  readonly onRemux: (packets: Range) => void;
+  /** These frames have been added to the buffer. */
+  readonly onAppend: (frames: Range) => void;
   /** The buffered range has changed. */
   readonly onBuffer: () => void;
 }
@@ -43,20 +42,23 @@ const isQuotaError = (error: WwiseError) =>
   error.cause instanceof DOMException && error.cause.name === "QuotaExceededError";
 
 /**
- * Feeds an audio element through Media Source Extensions, and remuxes only what it needs. Runs
+ * Feeds an audio element through Media Source Extensions, and makes only the segments that it needs. Runs
  * until it is interrupted, because the user can always seek back.
  *
  * The source buffer always holds one continuous range. Seeking outside it empties the buffer and
- * starts again from the packet at the new position.
+ * starts again from the frame at the new position.
+ *
+ * @param duration In seconds
  */
 export const feed = Effect.fn("feed")(function* (
   audio: HTMLAudioElement,
-  sound: PacketSound,
+  pieces: SoundPieces,
+  duration: number,
   events: FeedEvents,
 ) {
-  if (!("MediaSource" in globalThis) || !MediaSource.isTypeSupported(sound.mimeType)) {
+  if (!("MediaSource" in globalThis) || !MediaSource.isTypeSupported(pieces.mimeType)) {
     return yield* new WwiseError({
-      message: `This browser can't play ${sound.mimeType} through Media Source Extensions. You can still download the sound.`,
+      message: `This browser can't play ${pieces.mimeType} through Media Source Extensions. You can still download the sound.`,
     });
   }
 
@@ -81,9 +83,9 @@ export const feed = Effect.fn("feed")(function* (
   yield* waitFor(mediaSource, "sourceopen");
 
   const buffer = yield* attempt(() => {
-    const buffer = mediaSource.addSourceBuffer(sound.mimeType);
-    mediaSource.duration = sound.duration;
-    buffer.appendWindowEnd = sound.duration;
+    const buffer = mediaSource.addSourceBuffer(pieces.mimeType);
+    mediaSource.duration = duration;
+    buffer.appendWindowEnd = duration;
     return buffer;
   });
   /** Starts a change of the buffer, and waits until it is done. */
@@ -93,23 +95,23 @@ export const feed = Effect.fn("feed")(function* (
     events.onBuffer();
   });
 
-  yield* update(() => buffer.appendBuffer(muxInit(sound)));
-  let nextPacket = 0;
+  yield* update(() => buffer.appendBuffer(pieces.makeStart()));
+  let nextFrame = 0;
   while (true) {
     // The element reports this error itself, and the buffer takes nothing more
     if (audio.error) return yield* Effect.never;
 
     if (restart) {
       restart = false;
-      nextPacket = packetAtTime(sound, audio.currentTime);
+      nextFrame = pieces.getFrameAt(audio.currentTime);
       yield* update(() => buffer.remove(0, Infinity));
       continue;
     }
 
     const bufferedEnd = getBufferedEnd(audio);
     const isAhead = bufferedEnd !== null && bufferedEnd - audio.currentTime >= BUFFER_AHEAD;
-    if (nextPacket >= sound.packets.count || isAhead) {
-      if (nextPacket >= sound.packets.count && mediaSource.readyState === "open")
+    if (nextFrame >= pieces.frameCount || isAhead) {
+      if (nextFrame >= pieces.frameCount && mediaSource.readyState === "open")
         yield* attempt(() => mediaSource.endOfStream());
       yield* Queue.take(wakeUps);
       continue;
@@ -122,16 +124,16 @@ export const feed = Effect.fn("feed")(function* (
       continue;
     }
 
-    const end = clusterEnd(sound, nextPacket);
-    const cluster = yield* attempt(() => muxCluster(sound, nextPacket, end));
-    const isAppended = yield* update(() => buffer.appendBuffer(cluster)).pipe(
+    const end = pieces.getSegmentEnd(nextFrame);
+    const segment = yield* attempt(() => pieces.makeSegment(nextFrame, end));
+    const isAppended = yield* update(() => buffer.appendBuffer(segment)).pipe(
       Effect.as(true),
       // With a full buffer, wait for playback to move on
       Effect.catchIf(isQuotaError, () => Effect.as(Queue.take(wakeUps), false)),
     );
     if (isAppended) {
-      events.onRemux([nextPacket, end]);
-      nextPacket = end;
+      events.onAppend([nextFrame, end]);
+      nextFrame = end;
     }
   }
 });

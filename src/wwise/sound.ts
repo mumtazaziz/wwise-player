@@ -36,11 +36,21 @@ interface SoundBase {
   readonly truncated: boolean;
 }
 
-/** A sound that is stored as samples, or as ADPCM, which is simple to decode to them. */
+/** A sound that is stored as samples. */
 export interface PcmSound extends SoundBase {
   readonly kind: "pcm";
-  readonly codec: "pcm" | "pcm24" | "float" | "ptadpcm" | "ima";
-  /** As it is in the file. PCM is interleaved and little-endian. */
+  readonly codec: "pcm" | "pcm24" | "float";
+  /** Interleaved, and little-endian */
+  readonly data: Bytes;
+}
+
+/** A sound made of small blocks that can each be decoded on their own. See adpcm.ts. */
+export interface AdpcmSound extends SoundBase {
+  readonly kind: "adpcm";
+  readonly codec: "ptadpcm" | "ima";
+  /** The whole "fmt " chunk */
+  readonly fmt: DataView<ArrayBuffer>;
+  /** The blocks, as they are in the file */
   readonly data: Bytes;
 }
 
@@ -100,4 +110,4 @@ export interface PacketSound extends SoundBase {
   readonly ogg: Bytes | null;
 }
 
-export type Sound = PcmSound | PacketSound;
+export type Sound = PcmSound | AdpcmSound | PacketSound;

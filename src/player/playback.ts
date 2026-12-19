@@ -1,6 +1,8 @@
 import { Effect } from "effect";
-import { WwiseError } from "../wwise/errors.ts";
+import { attempt, WwiseError } from "../wwise/errors.ts";
+import { decodeToPieces } from "../wwise/mp4.ts";
 import type { Sound } from "../wwise/sound.ts";
+import { remuxToPieces } from "../wwise/webm.ts";
 import { feed } from "./feed.ts";
 import { addRange, type Range } from "./ranges.ts";
 import { connectSpeakers } from "./surround.ts";
@@ -11,7 +13,7 @@ export interface Progress {
   readonly position: number;
   /** What the browser holds now, in seconds */
   readonly buffered: readonly Range[];
-  /** The packets that have been remuxed at least once, by index */
+  /** The packets that have been remuxed at least once, by index. For ADPCM, the decoded frames. */
   readonly remuxed: readonly Range[];
   readonly error: WwiseError | null;
 }
@@ -47,7 +49,7 @@ const failure = (audio: HTMLAudioElement): Effect.Effect<never, WwiseError> =>
  * The element is always a new one: once it has been connected to an AudioContext, it can't be freed
  * from it.
  *
- * @param wav The sound as a WAV file. It is only used if the sound has no packets.
+ * @param wav The sound as a WAV file. It is only used for PCM.
  */
 export const openPlayback = Effect.fn("openPlayback")(function* (
   sound: Sound,
@@ -95,12 +97,18 @@ export const openPlayback = Effect.fn("openPlayback")(function* (
   for (const type of ["timeupdate", "seeking"]) audio.addEventListener(type, () => report({}));
 
   const play =
-    sound.kind === "packets"
-      ? feed(audio, sound, {
-          onRemux: (packets) => report({ remuxed: addRange(progress.remuxed, packets) }),
-          onBuffer: () => report({}),
-        })
-      : playWav(audio, wav);
+    sound.kind === "pcm"
+      ? playWav(audio, wav)
+      : attempt(() =>
+          sound.kind === "packets" ? remuxToPieces(sound) : decodeToPieces(sound),
+        ).pipe(
+          Effect.flatMap((pieces) =>
+            feed(audio, pieces, sound.duration, {
+              onAppend: (frames) => report({ remuxed: addRange(progress.remuxed, frames) }),
+              onBuffer: () => report({}),
+            }),
+          ),
+        );
   yield* play.pipe(
     Effect.raceFirst(failure(audio)),
     Effect.catchTag("WwiseError", (error) => Effect.sync(() => report({ error }))),

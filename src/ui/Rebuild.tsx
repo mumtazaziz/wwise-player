@@ -4,7 +4,6 @@ import { progressAtom } from "../state.ts";
 import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks.ts";
 import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound.ts";
 import { packetAtTime } from "../wwise/webm.ts";
-import { isPlainPcm } from "../wwise/wem.ts";
 import { formatNumber, formatSize } from "./format.ts";
 
 /** Explains what it took to make the sound playable. */
@@ -21,14 +20,21 @@ export function Rebuild({ file, sound }: { file: Blob; sound: Sound }) {
 
 function RebuildContent({ file, sound }: { file: Blob; sound: Sound }) {
   if (sound.kind === "pcm") {
-    return isPlainPcm(sound.codec) ? (
-      <p>Only the header. The samples are copied as they are to a WAV file.</p>
-    ) : (
-      <p>
-        Nothing: browsers don&rsquo;t know this codec, so the sound was decoded to 16-bit PCM and
-        put in a WAV file. Each block has 64 samples per channel in 36 bytes. A block starts with
-        its own state, so it can be decoded without the ones before it.
-      </p>
+    return <p>Only the header. The samples are copied as they are to a WAV file.</p>;
+  }
+  if (sound.kind === "adpcm") {
+    return (
+      <>
+        <p>
+          Nothing: browsers don&rsquo;t know this codec, so the sound is decoded while it plays.
+          Each block has 64 samples per channel in 36 bytes. A block starts with its own state, so
+          it can be decoded without the ones before it.
+        </p>
+        <p>
+          Browsers can&rsquo;t stream plain samples in pieces, but they can stream FLAC. So the
+          samples are put in FLAC frames, uncompressed. A download isn&rsquo;t decoded.
+        </p>
+      </>
     );
   }
   if (sound.codec === "ogg-opus") {
