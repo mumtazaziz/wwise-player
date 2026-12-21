@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { WwiseError } from "../wwise/errors.ts";
-import type { ExportReply } from "./worker.ts";
+import { WwiseError } from "../wwise/errors";
+import type { ExportReply } from "./worker";
 
 const makeWorker = Effect.acquireRelease(
   Effect.sync(() => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" })),

@@ -1,7 +1,7 @@
 import { Effect, Queue } from "effect";
-import { attempt, WwiseError } from "../wwise/errors.ts";
-import type { SoundPieces } from "../wwise/pieces.ts";
-import type { Range } from "./ranges.ts";
+import { attempt, WwiseError } from "../wwise/errors";
+import type { SoundPieces } from "../wwise/pieces";
+import type { Range } from "./ranges";
 
 /** How far ahead of the playback position to add segments, in seconds. */
 const BUFFER_AHEAD = 20;

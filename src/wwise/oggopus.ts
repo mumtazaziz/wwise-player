@@ -3,10 +3,10 @@
  * gives that to the opusfile library. MSE takes no Ogg, so the packets are taken out here.
  */
 
-import { type Bytes, concat, readTag } from "./bytes.ts";
-import { WwiseError } from "./errors.ts";
-import { OPUS_RATE } from "./opus.ts";
-import type { PacketSound, WemFile } from "./sound.ts";
+import { type Bytes, concat, readTag } from "./bytes";
+import { WwiseError } from "./errors";
+import { OPUS_RATE } from "./opus";
+import type { PacketSound, WemFile } from "./sound";
 
 const PAGE_HEADER_SIZE = 27;
 const PAGE_CONTINUED = 1;

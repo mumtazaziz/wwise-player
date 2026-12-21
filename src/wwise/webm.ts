@@ -5,9 +5,9 @@
  * is, and holds the same packets.
  */
 
-import { asciiBytes, type Bytes, concat } from "./bytes.ts";
-import type { SoundPieces } from "./pieces.ts";
-import type { PacketSound } from "./sound.ts";
+import { asciiBytes, type Bytes, concat } from "./bytes";
+import type { SoundPieces } from "./pieces";
+import type { PacketSound } from "./sound";
 
 const EBML = {
   HEADER: 0x1a45dfa3,

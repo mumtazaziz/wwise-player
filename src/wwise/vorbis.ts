@@ -1,8 +1,8 @@
-import { bitLength, BitReader, BitWriter, copyBits } from "./bits.ts";
-import { type Bytes, concat } from "./bytes.ts";
-import { PACKED_CODEBOOK_COUNT, PACKED_CODEBOOKS } from "./codebooks.ts";
-import { WwiseError } from "./errors.ts";
-import type { CodebookUse, PacketIndex, PacketSound, WemFile, WemFormat } from "./sound.ts";
+import { bitLength, BitReader, BitWriter, copyBits } from "./bits";
+import { type Bytes, concat } from "./bytes";
+import { PACKED_CODEBOOK_COUNT, PACKED_CODEBOOKS } from "./codebooks";
+import { WwiseError } from "./errors";
+import type { CodebookUse, PacketIndex, PacketSound, WemFile, WemFormat } from "./sound";
 
 const VORBIS_FORMAT_SIZE = 66;
 

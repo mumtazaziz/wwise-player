@@ -5,13 +5,13 @@
  * this, unpack https://ao-yumi.github.io/aotuv_web/source_code/libvorbis-aotuv_b6.03.tar.bz2
  * (SHA-256 95455420f07e4b3abdf32bda9f5921e9ed3f1afdc3739098dc090150a42fd7fd), then:
  *
- *     node scripts/make-codebooks.ts <the unpacked folder>
+ *     vpx scripts/make-codebooks.ts <the unpacked folder>
  *     vp fmt src/wwise/codebooks.ts
  */
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bitLength, BitWriter } from "../src/wwise/bits.ts";
-import type { Bytes } from "../src/wwise/bytes.ts";
+import { bitLength, BitWriter } from "../src/wwise/bits";
+import type { Bytes } from "../src/wwise/bytes";
 
 interface Codebook {
   readonly dimensions: number;

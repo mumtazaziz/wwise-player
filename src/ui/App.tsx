@@ -1,9 +1,9 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { containerAtom, type Place, placeAtom } from "../state.ts";
-import { ContainerView } from "./ContainerView.tsx";
-import { FileChooser } from "./FileChooser.tsx";
-import { Loaded } from "./Message.tsx";
-import { SoundView } from "./SoundView.tsx";
+import { containerAtom, type Place, placeAtom } from "../state";
+import { ContainerView } from "./ContainerView";
+import { FileChooser } from "./FileChooser";
+import { Loaded } from "./Message";
+import { SoundView } from "./SoundView";
 
 export function App() {
   const [place, setPlace] = useAtom(placeAtom);

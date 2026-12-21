@@ -1,6 +1,6 @@
 /** Makes small Wwise files, so that the tests need none from a real game. */
 
-import { asciiBytes, type Bytes, concat } from "../src/wwise/bytes.ts";
+import { asciiBytes, type Bytes, concat } from "../src/wwise/bytes";
 
 type Field = readonly [size: 1 | 2 | 4 | 8, value: number | bigint];
 

@@ -1,4 +1,4 @@
-import type { WemFormat } from "./sound.ts";
+import type { WemFormat } from "./sound";
 
 /** A speaker, and how loud it is in the left and right channel of a stereo mix. */
 export type Speaker = readonly [name: string, left: number, right: number];

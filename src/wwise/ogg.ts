@@ -3,9 +3,9 @@
  * the same as in WebM (see webm.ts), so only the container is written here.
  */
 
-import { asciiBytes, type Bytes } from "./bytes.ts";
-import { OPUS_RATE } from "./opus.ts";
-import type { PacketSound } from "./sound.ts";
+import { asciiBytes, type Bytes } from "./bytes";
+import { OPUS_RATE } from "./opus";
+import type { PacketSound } from "./sound";
 
 /** Pages are closed once they hold this many bytes, like libogg's. */
 const OGG_PAGE_SIZE = 4096;

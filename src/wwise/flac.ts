@@ -3,8 +3,8 @@
  * a header, the samples, and checksums.
  */
 
-import type { Bytes } from "./bytes.ts";
-import type { WemFormat } from "./sound.ts";
+import type { Bytes } from "./bytes";
+import type { WemFormat } from "./sound";
 
 /** Samples per channel in each frame, except for the last one, which can be shorter. */
 export const FLAC_FRAME_SAMPLES = 4096;

@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import { attempt, WwiseError } from "../wwise/errors.ts";
-import { decodeToPieces } from "../wwise/mp4.ts";
-import type { Sound } from "../wwise/sound.ts";
-import { remuxToPieces } from "../wwise/webm.ts";
-import { feed } from "./feed.ts";
-import { addRange, type Range } from "./ranges.ts";
-import { connectSpeakers } from "./surround.ts";
+import { attempt, WwiseError } from "../wwise/errors";
+import { decodeToPieces } from "../wwise/mp4";
+import type { Sound } from "../wwise/sound";
+import { remuxToPieces } from "../wwise/webm";
+import { feed } from "./feed";
+import { addRange, type Range } from "./ranges";
+import { connectSpeakers } from "./surround";
 
 /** What has happened so far. Each change is a new object. */
 export interface Progress {

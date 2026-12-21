@@ -1,5 +1,5 @@
-import type { Bytes } from "./bytes.ts";
-import { WwiseError } from "./errors.ts";
+import type { Bytes } from "./bytes";
+import { WwiseError } from "./errors";
 
 /** Reads bits the way Vorbis packs them: lowest bit of each byte first. */
 export class BitReader {

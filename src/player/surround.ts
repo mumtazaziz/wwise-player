@@ -1,5 +1,5 @@
-import type { Sound } from "../wwise/sound.ts";
-import { getSpeakers, VORBIS_OUTPUT_ORDER } from "../wwise/speakers.ts";
+import type { Sound } from "../wwise/sound";
+import { getSpeakers, VORBIS_OUTPUT_ORDER } from "../wwise/speakers";
 
 /**
  * Mixes a surround sound to stereo.

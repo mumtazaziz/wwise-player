@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import { readRange, readTag } from "./bytes.ts";
-import { attempt, WwiseError } from "./errors.ts";
-import { summarizeWem, type WemSummary } from "./wem.ts";
+import { readRange, readTag } from "./bytes";
+import { attempt, WwiseError } from "./errors";
+import { summarizeWem, type WemSummary } from "./wem";
 
 /** A file inside a package or bank. Nothing of it has been read yet. */
 export interface Entry {

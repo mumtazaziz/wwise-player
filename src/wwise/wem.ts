@@ -1,10 +1,10 @@
-import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE } from "./adpcm.ts";
-import { readTag } from "./bytes.ts";
-import { WwiseError } from "./errors.ts";
-import { openOggOpus } from "./oggopus.ts";
-import { openOpus, OPUS_RATE } from "./opus.ts";
-import type { AdpcmSound, PcmSound, Sound, WemFile, WemFormat } from "./sound.ts";
-import { openVorbis } from "./vorbis.ts";
+import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE } from "./adpcm";
+import { readTag } from "./bytes";
+import { WwiseError } from "./errors";
+import { openOggOpus } from "./oggopus";
+import { openOpus, OPUS_RATE } from "./opus";
+import type { AdpcmSound, PcmSound, Sound, WemFile, WemFormat } from "./sound";
+import { openVorbis } from "./vorbis";
 
 type Codec = Sound["codec"];
 

@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { ReactNode } from "react";
-import { progressAtom } from "../state.ts";
-import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks.ts";
-import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound.ts";
-import { packetAtTime } from "../wwise/webm.ts";
-import { formatNumber, formatSize } from "./format.ts";
+import { progressAtom } from "../state";
+import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks";
+import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound";
+import { packetAtTime } from "../wwise/webm";
+import { formatNumber, formatSize } from "./format";
 
 /** Explains what it took to make the sound playable. */
 export function Rebuild({ file, sound }: { file: Blob; sound: Sound }) {

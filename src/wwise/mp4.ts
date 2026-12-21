@@ -5,12 +5,12 @@
  * can hold samples as they are.
  */
 
-import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE, decodeAdpcm } from "./adpcm.ts";
-import { asciiBytes, type Bytes, concat } from "./bytes.ts";
-import { WwiseError } from "./errors.ts";
-import { FLAC_FRAME_SAMPLES, FLAC_MAX_CHANNELS, makeFlacFrame, makeStreamInfo } from "./flac.ts";
-import type { SoundPieces } from "./pieces.ts";
-import type { AdpcmSound } from "./sound.ts";
+import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE, decodeAdpcm } from "./adpcm";
+import { asciiBytes, type Bytes, concat } from "./bytes";
+import { WwiseError } from "./errors";
+import { FLAC_FRAME_SAMPLES, FLAC_MAX_CHANNELS, makeFlacFrame, makeStreamInfo } from "./flac";
+import type { SoundPieces } from "./pieces";
+import type { AdpcmSound } from "./sound";
 
 const TRACK_ID = 1;
 /** Leaves a picture as it is. Sounds have to have it too. */

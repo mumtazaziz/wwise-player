@@ -1,6 +1,6 @@
-import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE, decodeAdpcm } from "./adpcm.ts";
-import { asciiBytes, type Bytes, concat } from "./bytes.ts";
-import type { AdpcmSound, PcmSound } from "./sound.ts";
+import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE, decodeAdpcm } from "./adpcm";
+import { asciiBytes, type Bytes, concat } from "./bytes";
+import type { AdpcmSound, PcmSound } from "./sound";
 
 const FORMAT_PCM = 1;
 const FORMAT_FLOAT = 3;

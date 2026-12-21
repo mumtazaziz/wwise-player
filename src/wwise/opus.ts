@@ -1,6 +1,6 @@
-import { asciiBytes, type Bytes } from "./bytes.ts";
-import { WwiseError } from "./errors.ts";
-import type { PacketSound, WemFile, WemFormat } from "./sound.ts";
+import { asciiBytes, type Bytes } from "./bytes";
+import { WwiseError } from "./errors";
+import type { PacketSound, WemFile, WemFormat } from "./sound";
 
 /** Opus always decodes to 48 kHz. */
 export const OPUS_RATE = 48000;
