@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { addRange, type Range } from "../src/player/ranges";
+
+import { addRange, type Range } from "@/player/ranges";
 
 test.each<[string, Range, Range[]]>([
   [

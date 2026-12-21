@@ -2,9 +2,11 @@ import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useRef } from "react";
-import { descriptionAtom, listAtom } from "../state";
-import type { Description, Entry } from "../wwise/container";
-import { getIds } from "../wwise/names";
+
+import { descriptionAtom, listAtom } from "@/state";
+import type { Description, Entry } from "@/wwise/container";
+import { getIds } from "@/wwise/names";
+
 import { formatCount, formatNumber, formatTime } from "./format";
 
 const ROW_HEIGHT = 40;

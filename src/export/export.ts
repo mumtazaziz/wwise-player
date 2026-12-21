@@ -1,5 +1,7 @@
 import { Effect } from "effect";
-import { WwiseError } from "../wwise/errors";
+
+import { WwiseError } from "@/wwise/errors";
+
 import type { ExportReply } from "./worker";
 import ExportWorker from "./worker?worker";
 

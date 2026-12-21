@@ -1,8 +1,10 @@
 import { Effect } from "effect";
-import { attempt, WwiseError } from "../wwise/errors";
-import { decodeToPieces } from "../wwise/mp4";
-import type { Sound } from "../wwise/sound";
-import { remuxToPieces } from "../wwise/webm";
+
+import { attempt, WwiseError } from "@/wwise/errors";
+import { decodeToPieces } from "@/wwise/mp4";
+import type { Sound } from "@/wwise/sound";
+import { remuxToPieces } from "@/wwise/webm";
+
 import { feed } from "./feed";
 import { addRange, type Range } from "./ranges";
 import { connectSpeakers } from "./surround";

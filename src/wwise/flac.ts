@@ -1,6 +1,6 @@
 /**
- * Writes samples as FLAC, without compressing them. FLAC allows that, so this needs no encoder: just
- * a header, the samples, and checksums.
+ * Writes samples as FLAC, without compressing them. FLAC allows that, so this needs no encoder:
+ * just a header, the samples, and checksums.
  */
 
 import type { Bytes } from "./bytes";

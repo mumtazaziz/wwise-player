@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+
 import { readRange, readTag } from "./bytes";
 import { attempt, WwiseError } from "./errors";
 import { summarizeWem, type WemSummary } from "./wem";

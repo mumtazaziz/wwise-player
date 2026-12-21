@@ -1,14 +1,17 @@
-import { expect, test } from "vite-plus/test";
 import { readFileSync } from "node:fs";
-import { decodeAdpcm } from "../src/wwise/adpcm";
-import { asciiBytes, concat, readTag } from "../src/wwise/bytes";
-import { unpackCodebooks } from "../src/wwise/codebooks";
-import { decodeToPieces } from "../src/wwise/mp4";
-import { muxOgg } from "../src/wwise/ogg";
-import type { AdpcmSound, PacketSound, PcmSound, Sound } from "../src/wwise/sound";
-import { writeWav } from "../src/wwise/wav";
-import { clusterEnd, muxInit, packetAtTime } from "../src/wwise/webm";
-import { openWem, openWemFile, summarizeWem } from "../src/wwise/wem";
+
+import { expect, test } from "vite-plus/test";
+
+import { decodeAdpcm } from "@/wwise/adpcm";
+import { asciiBytes, concat, readTag } from "@/wwise/bytes";
+import { unpackCodebooks } from "@/wwise/codebooks";
+import { decodeToPieces } from "@/wwise/mp4";
+import { muxOgg } from "@/wwise/ogg";
+import type { AdpcmSound, PacketSound, PcmSound, Sound } from "@/wwise/sound";
+import { writeWav } from "@/wwise/wav";
+import { clusterEnd, muxInit, packetAtTime } from "@/wwise/webm";
+import { openWem, openWemFile, summarizeWem } from "@/wwise/wem";
+
 import { makeOggPage, makeWem, pack } from "./files";
 
 function expectKind(sound: Sound, kind: "pcm"): PcmSound;
