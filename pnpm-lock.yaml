@@ -216,6 +216,12 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@24.19.5)(jiti@2.7.0)(typescript@7.1.2))
+      '@tsconfig/strictest':
+        specifier: ^2.0.9
+        version: 2.0.9
+      '@tsconfig/vite-react':
+        specifier: ^8.1.2
+        version: 8.1.2
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5
@@ -778,6 +784,12 @@ packages:
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
+
+  '@tsconfig/strictest@2.0.9':
+    resolution: {integrity: sha512-CbwIySRXoGapLZYXqQHF15cg0wQImJa25Ynmubb7816vnHqTdQrmQlSbZxkJrrBusHLbF1kFbNVn8XtxmQ3EpQ==}
+
+  '@tsconfig/vite-react@8.1.2':
+    resolution: {integrity: sha512-5vJOITLZhafgnpR+UwLRDIGt5xsm/aLfY5tCpvjWajcrdj6/9EYg0RxvJW4eJ1JbkRpwz6bEcbu9jzw+xxOBCg==}
 
   '@tsrs/darwin-arm64@7.1.0-rc.5':
     resolution: {integrity: sha512-aQ3DaVQvjWqUvCOdnGQyn5bQyu5PqWWHp5jQUEpyy6u1CtZE5omlc9a9V+1HKTdA6B/mAyAKsMMFAT3LOvdWOA==}
@@ -1883,6 +1895,10 @@ snapshots:
   '@testing-library/user-event@14.6.15(@testing-library/dom@10.4.2)':
     dependencies:
       '@testing-library/dom': 10.4.2
+
+  '@tsconfig/strictest@2.0.9': {}
+
+  '@tsconfig/vite-react@8.1.2': {}
 
   '@tsrs/darwin-arm64@7.1.0-rc.5':
     optional: true
