@@ -8,11 +8,12 @@
  *     vpx scripts/make-codebooks.ts <the unpacked folder>
  *
  * The file is a little-endian u16 count of codebooks, then the u16 size of each, then the codebooks
- * themselves, each in Wwise's compact form: see unpackCodebooks in codebooks.ts. It is aoTuV's code,
- * under the license that this also copies to public/aotuv-license.txt.
+ * themselves, each in Wwise's compact form: see unpackCodebooks in codebooks.ts. It is aoTuV's
+ * code, under the license that this also copies to public/aotuv-license.txt.
  */
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { bitLength, BitWriter } from "../src/wwise/bits";
 import type { Bytes } from "../src/wwise/bytes";
 

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+
 import type { Place } from "../state";
 import { FileChooser } from "./FileChooser";
 

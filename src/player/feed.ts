@@ -1,4 +1,5 @@
 import { Effect, Queue } from "effect";
+
 import { attempt, WwiseError } from "../wwise/errors";
 import type { SoundPieces } from "../wwise/pieces";
 import type { Range } from "./ranges";
@@ -42,8 +43,8 @@ const isQuotaError = (error: WwiseError) =>
   error.cause instanceof DOMException && error.cause.name === "QuotaExceededError";
 
 /**
- * Feeds an audio element through Media Source Extensions, and makes only the segments that it needs. Runs
- * until it is interrupted, because the user can always seek back.
+ * Feeds an audio element through Media Source Extensions, and makes only the segments that it
+ * needs. Runs until it is interrupted, because the user can always seek back.
  *
  * The source buffer always holds one continuous range. Seeking outside it empties the buffer and
  * starts again from the frame at the new position.

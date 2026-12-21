@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+
 import { attempt, WwiseError } from "../wwise/errors";
 import { decodeToPieces } from "../wwise/mp4";
 import type { Sound } from "../wwise/sound";

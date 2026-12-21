@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+
 import { toWwiseError, type WwiseError } from "./errors";
 
 /** Bytes that browser APIs accept: those never take shared memory. */

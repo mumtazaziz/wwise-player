@@ -1,5 +1,7 @@
-import { expect, test } from "vite-plus/test";
 import { readFileSync } from "node:fs";
+
+import { expect, test } from "vite-plus/test";
+
 import { decodeAdpcm } from "../src/wwise/adpcm";
 import { asciiBytes, concat, readTag } from "../src/wwise/bytes";
 import { unpackCodebooks } from "../src/wwise/codebooks";

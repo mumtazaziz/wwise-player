@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+
 import type { Range } from "../player/ranges";
 import { progressAtom } from "../state";
 import type { PacketSound } from "../wwise/sound";
