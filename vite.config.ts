@@ -6,6 +6,8 @@ export default defineConfig({
   base: "/wwise-player/",
   resolve: { tsconfigPaths: true },
   plugins: [react({ compiler: true }), tailwindcss()],
+  // The source is public anyway, and errors reported from the live site should point at it
+  build: { sourcemap: true },
   fmt: {},
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
