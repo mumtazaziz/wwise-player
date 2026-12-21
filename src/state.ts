@@ -1,11 +1,11 @@
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { exportWem } from "./export/export.ts";
-import { INITIAL_PROGRESS, openPlayback, type Progress } from "./player/playback.ts";
-import { download } from "./ui/download.ts";
-import { describe, type Entry, openContainer } from "./wwise/container.ts";
-import { attempt, toWwiseError } from "./wwise/errors.ts";
-import { openWem } from "./wwise/wem.ts";
+import { exportWem } from "./export/export";
+import { INITIAL_PROGRESS, openPlayback, type Progress } from "./player/playback";
+import { download } from "./ui/download";
+import { describe, type Entry, openContainer } from "./wwise/container";
+import { attempt, toWwiseError } from "./wwise/errors";
+import { openWem } from "./wwise/wem";
 
 /** What the user is looking at. */
 export interface Place {

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { toWwiseError, type WwiseError } from "./errors.ts";
+import { toWwiseError, type WwiseError } from "./errors";
 
 /** Bytes that browser APIs accept: those never take shared memory. */
 export type Bytes = Uint8Array<ArrayBuffer>;

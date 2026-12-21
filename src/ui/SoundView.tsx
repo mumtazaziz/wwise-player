@@ -1,15 +1,15 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactNode, useCallback } from "react";
-import { downloadAtom, playbackAtom, progressAtom, soundAtom } from "../state.ts";
-import type { Sound } from "../wwise/sound.ts";
-import { getSpeakers, VORBIS_OUTPUT_ORDER } from "../wwise/speakers.ts";
-import { CODEC_NAMES } from "../wwise/wem.ts";
-import { BufferStrip } from "./BufferStrip.tsx";
-import { download } from "./download.ts";
-import { formatNumber, formatTime } from "./format.ts";
-import { Loaded, Message } from "./Message.tsx";
-import { Rebuild } from "./Rebuild.tsx";
+import { downloadAtom, playbackAtom, progressAtom, soundAtom } from "../state";
+import type { Sound } from "../wwise/sound";
+import { getSpeakers, VORBIS_OUTPUT_ORDER } from "../wwise/speakers";
+import { CODEC_NAMES } from "../wwise/wem";
+import { BufferStrip } from "./BufferStrip";
+import { download } from "./download";
+import { formatNumber, formatTime } from "./format";
+import { Loaded, Message } from "./Message";
+import { Rebuild } from "./Rebuild";
 
 interface SoundProps {
   readonly file: Blob;

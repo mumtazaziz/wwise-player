@@ -1,5 +1,5 @@
-import type { Bytes } from "./bytes.ts";
-import { WwiseError } from "./errors.ts";
+import type { Bytes } from "./bytes";
+import { WwiseError } from "./errors";
 
 /** Reads bits the way Vorbis packs them: lowest bit of each byte first. */
 export class BitReader {
@@ -19,7 +19,7 @@ export class BitReader {
       throw new WwiseError({ message: "The Vorbis setup packet ends too early." });
     let value = 0;
     for (let i = 0; i < count; i++, this.position++) {
-      if ((this.bytes[this.position >> 3] >> (this.position & 7)) & 1) value += 2 ** i;
+      if ((this.bytes[this.position >> 3]! >> (this.position & 7)) & 1) value += 2 ** i;
     }
     return value;
   }
@@ -34,7 +34,7 @@ export class BitWriter {
     for (let i = 0; i < count; i++, this.position++) {
       if ((this.position & 7) === 0) this.bytes.push(0);
       if (Math.floor(value / 2 ** i) % 2 === 1)
-        this.bytes[this.position >> 3] |= 1 << (this.position & 7);
+        this.bytes[this.position >> 3]! |= 1 << (this.position & 7);
     }
   }
 

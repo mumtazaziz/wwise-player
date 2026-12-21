@@ -1,13 +1,13 @@
 import { expect, test } from "vite-plus/test";
-import { decodeAdpcm } from "../src/wwise/adpcm.ts";
-import { asciiBytes, concat, readTag } from "../src/wwise/bytes.ts";
-import { decodeToPieces } from "../src/wwise/mp4.ts";
-import { muxOgg } from "../src/wwise/ogg.ts";
-import type { AdpcmSound, PacketSound, PcmSound, Sound } from "../src/wwise/sound.ts";
-import { writeWav } from "../src/wwise/wav.ts";
-import { clusterEnd, muxInit, packetAtTime } from "../src/wwise/webm.ts";
-import { openWem, summarizeWem } from "../src/wwise/wem.ts";
-import { makeOggPage, makeWem, pack } from "./files.ts";
+import { decodeAdpcm } from "../src/wwise/adpcm";
+import { asciiBytes, concat, readTag } from "../src/wwise/bytes";
+import { decodeToPieces } from "../src/wwise/mp4";
+import { muxOgg } from "../src/wwise/ogg";
+import type { AdpcmSound, PacketSound, PcmSound, Sound } from "../src/wwise/sound";
+import { writeWav } from "../src/wwise/wav";
+import { clusterEnd, muxInit, packetAtTime } from "../src/wwise/webm";
+import { openWem, summarizeWem } from "../src/wwise/wem";
+import { makeOggPage, makeWem, pack } from "./files";
 
 function expectKind(sound: Sound, kind: "pcm"): PcmSound;
 function expectKind(sound: Sound, kind: "adpcm"): AdpcmSound;
@@ -153,7 +153,7 @@ test("finds Opus packets and remuxes them", async () => {
   expect(clusterEnd(sound, 0)).toBeGreaterThan(0);
 
   const packet = packetAtTime(sound, 1);
-  expect(sound.packets.starts[packet] / 48000).toBeLessThanOrEqual(1);
+  expect(sound.packets.starts[packet]! / 48000).toBeLessThanOrEqual(1);
 
   const ogg = new DataView(await muxOgg(sound).arrayBuffer());
   expect(readTag(ogg, 0)).toBe("OggS");

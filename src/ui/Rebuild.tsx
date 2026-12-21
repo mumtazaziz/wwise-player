@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { ReactNode } from "react";
-import { progressAtom } from "../state.ts";
-import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks.ts";
-import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound.ts";
-import { packetAtTime } from "../wwise/webm.ts";
-import { formatNumber, formatSize } from "./format.ts";
+import { progressAtom } from "../state";
+import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks";
+import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound";
+import { packetAtTime } from "../wwise/webm";
+import { formatNumber, formatSize } from "./format";
 
 /** Explains what it took to make the sound playable. */
 export function Rebuild({ file, sound }: { file: Blob; sound: Sound }) {
@@ -134,7 +134,7 @@ function getPacketAt(sound: PacketSound, time: number): number {
   const { starts, count } = sound.packets;
   const sample = time * sound.format.sampleRate;
   let index = packetAtTime(sound, time);
-  while (index + 1 < count && starts[index + 1] <= sample) index++;
+  while (index + 1 < count && starts[index + 1]! <= sample) index++;
   return index;
 }
 
@@ -142,7 +142,7 @@ function getPacketAt(sound: PacketSound, time: number): number {
 function readBits(bytes: Uint8Array, from: number, count: number): string {
   let text = "";
   for (let i = from; i < from + count && i < bytes.length * 8; i++)
-    text += (bytes[i >> 3] >> (i & 7)) & 1;
+    text += (bytes[i >> 3]! >> (i & 7)) & 1;
   return text;
 }
 
@@ -159,7 +159,7 @@ function AudioPackets({
   const index = getPacketAt(sound, position);
   const { offsets, sizes, long } = sound.packets;
   const isLong = long[index] === 1;
-  const wem = sound.source.subarray(offsets[index], offsets[index] + sizes[index]);
+  const wem = sound.source.subarray(offsets[index], offsets[index]! + sizes[index]!);
   const xiph = sound.getPacket(index);
 
   // Each field is one bit: Wwise never has more than two modes

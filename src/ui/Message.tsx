@@ -1,6 +1,6 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ReactNode } from "react";
-import type { WwiseError } from "../wwise/errors.ts";
+import type { WwiseError } from "../wwise/errors";
 
 /** Something that went wrong, or is missing from the file. */
 export function Message({ children, isError = false }: { children: ReactNode; isError?: boolean }) {

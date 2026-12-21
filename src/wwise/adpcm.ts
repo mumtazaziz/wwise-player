@@ -34,10 +34,10 @@ const PTADPCM_TABLE = Array.from({ length: PTADPCM_LEVELS * 16 }, (_, i) => {
   const level = i >> 4;
   const code = i & 15;
   const step = code < 8 ? code : 15 - code;
-  const size = Math.floor(PTADPCM_STEPS[step] * 2 ** (level - 1));
+  const size = Math.floor(PTADPCM_STEPS[step]! * 2 ** (level - 1));
   return {
     difference: code < 8 ? -size : size,
-    level: Math.max(0, Math.min(PTADPCM_LEVELS - 1, PTADPCM_NEXT_LEVELS[step] + level - 1)),
+    level: Math.max(0, Math.min(PTADPCM_LEVELS - 1, PTADPCM_NEXT_LEVELS[step]! + level - 1)),
   };
 });
 
@@ -49,7 +49,7 @@ const decodePtadpcmBlock: BlockDecoder = (data, offset, output, start, stride) =
   output[start] = previous;
   output[start + stride] = current;
   for (let i = 2; i < ADPCM_BLOCK_SAMPLES; i++) {
-    const entry = PTADPCM_TABLE[level * 16 + readCode(data, offset + 5, i - 2)];
+    const entry = PTADPCM_TABLE[level * 16 + readCode(data, offset + 5, i - 2)]!;
     const next = clamp16(2 * current - previous + entry.difference);
     level = entry.level;
     previous = current;
@@ -75,9 +75,9 @@ const decodeImaBlock: BlockDecoder = (data, offset, output, start, stride) => {
   output[start] = sample;
   for (let i = 1; i < ADPCM_BLOCK_SAMPLES; i++) {
     const code = readCode(data, offset + 4, i - 1);
-    const size = Math.trunc((IMA_STEPS[step] * (2 * (code & 7) + 1)) / 8);
+    const size = Math.trunc((IMA_STEPS[step]! * (2 * (code & 7) + 1)) / 8);
     sample = clamp16(code & 8 ? sample - size : sample + size);
-    step = Math.max(0, Math.min(IMA_STEPS.length - 1, step + IMA_NEXT_STEPS[code & 7]));
+    step = Math.max(0, Math.min(IMA_STEPS.length - 1, step + IMA_NEXT_STEPS[code & 7]!));
     output[start + i * stride] = sample;
   }
 };

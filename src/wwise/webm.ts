@@ -5,9 +5,9 @@
  * is, and holds the same packets.
  */
 
-import { asciiBytes, type Bytes, concat } from "./bytes.ts";
-import type { SoundPieces } from "./pieces.ts";
-import type { PacketSound } from "./sound.ts";
+import { asciiBytes, type Bytes, concat } from "./bytes";
+import type { SoundPieces } from "./pieces";
+import type { PacketSound } from "./sound";
 
 const EBML = {
   HEADER: 0x1a45dfa3,
@@ -94,7 +94,7 @@ function toMilliseconds(sound: PacketSound, sample: number): number {
  * packet, so this doesn't change when the sound plays.
  */
 function packetTime(sound: PacketSound, index: number): number {
-  const time = toMilliseconds(sound, sound.packets.starts[index]);
+  const time = toMilliseconds(sound, sound.packets.starts[index]!);
   return sound.codec === "vorbis" && index === 1 ? time + 1 : time;
 }
 
@@ -157,7 +157,7 @@ export function muxInit(sound: PacketSound): Bytes {
 export function clusterEnd(sound: PacketSound, first: number): number {
   const { starts, count } = sound.packets;
   let last = first + 1;
-  while (last < count && starts[last] < starts[first] + sound.format.sampleRate) last++;
+  while (last < count && starts[last]! < starts[first]! + sound.format.sampleRate) last++;
   return last;
 }
 
@@ -209,7 +209,7 @@ export function packetAtTime(sound: PacketSound, seconds: number): number {
   let high = sound.packets.count - 1;
   while (low < high) {
     const middle = (low + high + 1) >> 1;
-    if (starts[middle] <= sample) low = middle;
+    if (starts[middle]! <= sample) low = middle;
     else high = middle - 1;
   }
   // The first two Vorbis packets both start at 0, and the second needs the first

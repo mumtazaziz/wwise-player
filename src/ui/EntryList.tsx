@@ -2,10 +2,10 @@ import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useRef } from "react";
-import { descriptionAtom, listAtom } from "../state.ts";
-import type { Description, Entry } from "../wwise/container.ts";
-import { getIds } from "../wwise/names.ts";
-import { formatCount, formatNumber, formatTime } from "./format.ts";
+import { descriptionAtom, listAtom } from "../state";
+import type { Description, Entry } from "../wwise/container";
+import { getIds } from "../wwise/names";
+import { formatCount, formatNumber, formatTime } from "./format";
 
 const ROW_HEIGHT = 40;
 
@@ -75,7 +75,7 @@ export function EntryList({
       >
         <ul className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ index, key, start }) => {
-            const entry = found[index];
+            const entry = found[index]!;
             return (
               <li
                 key={key}

@@ -1,4 +1,4 @@
-import type { Bytes } from "./bytes.ts";
+import type { Bytes } from "./bytes";
 
 /**
  * A sound in a form that Media Source Extensions takes. After the start, the rest is made in

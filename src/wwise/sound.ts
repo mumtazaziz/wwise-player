@@ -1,4 +1,4 @@
-import type { Bytes } from "./bytes.ts";
+import type { Bytes } from "./bytes";
 
 /** The fields of the "fmt " chunk that all codecs have. */
 export interface WemFormat {

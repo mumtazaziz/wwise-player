@@ -1,10 +1,10 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { containerAtom, type Place, placeAtom } from "../state.ts";
-import type { Container, Entry } from "../wwise/container.ts";
-import { EntryList } from "./EntryList.tsx";
-import { formatCount } from "./format.ts";
-import { Loaded } from "./Message.tsx";
-import { SoundView } from "./SoundView.tsx";
+import { containerAtom, type Place, placeAtom } from "../state";
+import type { Container, Entry } from "../wwise/container";
+import { EntryList } from "./EntryList";
+import { formatCount } from "./format";
+import { Loaded } from "./Message";
+import { SoundView } from "./SoundView";
 
 /** A package or bank: its contents on one side, and the sound that was picked on the other. */
 export function ContainerView({ place, container }: { place: Place; container: Container }) {
