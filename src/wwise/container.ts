@@ -3,14 +3,42 @@ import { readRange, readTag } from "./bytes";
 import { attempt, WwiseError } from "./errors";
 import { summarizeWem, type WemSummary } from "./wem";
 
-/** A file inside a package or bank. Nothing of it has been read yet. */
-export interface Entry {
+/**
+ * A file inside a package or bank. Nothing of it has been read yet, and it is not even cut out of
+ * its container until something asks for it: packages hold tens of thousands of files, and a
+ * browser is slow to make that many slices of a file on disk.
+ */
+export class Entry {
   /** The runtime finds files by this number. For banks, it is the hash of their name. */
   readonly id: string;
   readonly type: "bank" | "sound";
   /** Empty if the file is the same in all languages */
   readonly language: string;
-  readonly file: Blob;
+  /** In bytes */
+  readonly size: number;
+  readonly #container: Blob;
+  readonly #offset: number;
+  #file: Blob | null = null;
+
+  constructor(
+    fields: { id: string; type: Entry["type"]; language: string },
+    container: Blob,
+    offset: number,
+    size: number,
+  ) {
+    this.id = fields.id;
+    this.type = fields.type;
+    this.language = fields.language;
+    this.size = size;
+    this.#container = container;
+    this.#offset = offset;
+  }
+
+  /** Always the same Blob, so that what is kept for a file is found again. */
+  get file(): Blob {
+    this.#file ??= this.#container.slice(this.#offset, this.#offset + this.size);
+    return this.#file;
+  }
 }
 
 /** An opened package or bank. */
@@ -100,12 +128,8 @@ function readFileTable(
     const size = header.getUint32(fields + 4, true);
     const offset = header.getUint32(fields + 8, true) * blockSize;
     const language = header.getUint32(fields + 12, true);
-    return {
-      id: String(id),
-      type,
-      language: language === 0 ? "" : (languages.get(language) ?? `Language ${language}`),
-      file: file.slice(offset, offset + size),
-    };
+    const name = language === 0 ? "" : (languages.get(language) ?? `Language ${language}`);
+    return new Entry({ id: String(id), type, language: name }, file, offset, size);
   });
 }
 
@@ -142,12 +166,8 @@ function readMediaIndex(index: DataView, data: Blob): Entry[] {
   return Array.from({ length: Math.floor(index.byteLength / entrySize) }, (_, i) => {
     const offset = index.getUint32(i * entrySize + 4, true);
     const size = index.getUint32(i * entrySize + 8, true);
-    return {
-      id: String(index.getUint32(i * entrySize, true)),
-      type: "sound",
-      language: "",
-      file: data.slice(offset, offset + size),
-    };
+    const id = String(index.getUint32(i * entrySize, true));
+    return new Entry({ id, type: "sound", language: "" }, data, offset, size);
   });
 }
 

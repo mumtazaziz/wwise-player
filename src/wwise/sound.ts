@@ -40,8 +40,12 @@ interface SoundBase {
 export interface PcmSound extends SoundBase {
   readonly kind: "pcm";
   readonly codec: "pcm" | "pcm24" | "float";
-  /** Interleaved, and little-endian */
-  readonly data: Bytes;
+  /**
+   * Where the whole samples are in the WEM, in bytes. They are interleaved and little-endian. They
+   * are not read here: a WAV file can take them straight from the WEM.
+   */
+  readonly dataStart: number;
+  readonly dataSize: number;
 }
 
 /** A sound made of small blocks that can each be decoded on their own. See adpcm.ts. */
@@ -82,6 +86,8 @@ export interface VorbisRebuild {
   /** Size of the setup packet in the WEM */
   readonly packedSetupSize: number;
   readonly codebooks: readonly CodebookUse[];
+  /** How many codebooks the runtime's library has */
+  readonly librarySize: number;
   readonly modes: number;
   /** Short and long, in samples */
   readonly blockSizes: readonly [number, number];

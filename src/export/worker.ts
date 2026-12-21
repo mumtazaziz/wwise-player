@@ -1,7 +1,7 @@
 import { toWwiseError } from "../wwise/errors";
 import { muxOgg } from "../wwise/ogg";
 import { writeWav } from "../wwise/wav";
-import { openWem } from "../wwise/wem";
+import { openWemFile } from "../wwise/wem";
 
 /** What the worker answers: a file, or why it couldn't be made. */
 export type ExportReply =
@@ -10,8 +10,8 @@ export type ExportReply =
 
 async function exportWem(wem: Blob): Promise<ExportReply> {
   try {
-    const sound = openWem(await wem.arrayBuffer());
-    return { file: sound.kind === "packets" ? muxOgg(sound) : writeWav(sound), error: null };
+    const sound = await openWemFile(wem);
+    return { file: sound.kind === "packets" ? muxOgg(sound) : writeWav(sound, wem), error: null };
   } catch (cause) {
     // Only plain data gets through to the page, so not the error itself
     return { file: null, error: toWwiseError(cause).message };

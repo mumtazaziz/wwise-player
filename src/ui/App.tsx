@@ -1,12 +1,16 @@
-import { useAtom, useAtomValue } from "@effect/atom-react";
-import { containerAtom, type Place, placeAtom } from "../state";
-import { ContainerView } from "./ContainerView";
+import { lazy, Suspense, useState } from "react";
+import type { Place } from "../state";
 import { FileChooser } from "./FileChooser";
-import { Loaded } from "./Message";
-import { SoundView } from "./SoundView";
+
+/**
+ * Everything that reads files: Effect, the parsers and the lists. The page needs none of it before
+ * a file is chosen, so it starts loading only when the user is about to choose one.
+ */
+const loadOpenedFile = () => import("./OpenedFile");
+const OpenedFile = lazy(loadOpenedFile);
 
 export function App() {
-  const [place, setPlace] = useAtom(placeAtom);
+  const [place, setPlace] = useState<Place | null>(null);
   return (
     <main className="mx-auto max-w-6xl px-5 pt-10 pb-16">
       <h1 className="text-3xl font-semibold">Wwise player</h1>
@@ -14,25 +18,15 @@ export function App() {
         Plays sounds from Wwise, and opens the SoundBanks and packages that games keep them in. Your
         files stay on this computer.
       </p>
-      <FileChooser onChoose={(file) => setPlace({ file, bank: null, sound: null })} />
-      {place && <OpenedFile place={place} />}
+      <FileChooser
+        onIntent={() => void loadOpenedFile()}
+        onChoose={(file) => setPlace({ file, bank: null, sound: null })}
+      />
+      {place && (
+        <Suspense fallback={<p className="text-quiet">Reading…</p>}>
+          <OpenedFile place={place} onPlace={setPlace} />
+        </Suspense>
+      )}
     </main>
-  );
-}
-
-function OpenedFile({ place }: { place: Place }) {
-  const result = useAtomValue(containerAtom(place.file));
-  return (
-    <Loaded result={result}>
-      {(container) =>
-        container ? (
-          <ContainerView place={place} container={container} />
-        ) : (
-          <div className="max-w-3xl">
-            <SoundView file={place.file} name={place.file.name} />
-          </div>
-        )
-      }
-    </Loaded>
   );
 }

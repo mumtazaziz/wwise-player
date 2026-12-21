@@ -1,10 +1,18 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
-export function FileChooser({ onChoose }: { onChoose: (file: File) => void }) {
+export function FileChooser({
+  onChoose,
+  onIntent,
+}: {
+  onChoose: (file: File) => void;
+  /** The user is about to choose a file: by pointing at the box, focusing it or dragging one */
+  onIntent: () => void;
+}) {
   const [isOver, setIsOver] = useState(false);
   const choose = useEffectEvent((file: File | undefined) => {
     if (file) onChoose(file);
   });
+  const intend = useEffectEvent(onIntent);
 
   // The whole window takes drops: a file that misses the box would replace the page
   useEffect(() => {
@@ -15,6 +23,7 @@ export function FileChooser({ onChoose }: { onChoose: (file: File) => void }) {
       (event) => {
         event.preventDefault();
         setIsOver(true);
+        intend();
       },
       { signal },
     );
@@ -39,6 +48,8 @@ export function FileChooser({ onChoose }: { onChoose: (file: File) => void }) {
 
   return (
     <label
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
       className={`my-6 block cursor-pointer rounded-lg border-2 border-dashed bg-panel p-6 text-center focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent hover:border-accent ${isOver ? "border-accent" : "border-line"}`}
     >
       <input

@@ -1,5 +1,5 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { containerAtom, type Place, placeAtom } from "../state";
+import { useAtomValue } from "@effect/atom-react";
+import { containerAtom, type Place } from "../state";
 import type { Container, Entry } from "../wwise/container";
 import { EntryList } from "./EntryList";
 import { formatCount } from "./format";
@@ -7,8 +7,15 @@ import { Loaded } from "./Message";
 import { SoundView } from "./SoundView";
 
 /** A package or bank: its contents on one side, and the sound that was picked on the other. */
-export function ContainerView({ place, container }: { place: Place; container: Container }) {
-  const setPlace = useAtomSet(placeAtom);
+export function ContainerView({
+  place,
+  container,
+  onPlace: setPlace,
+}: {
+  place: Place;
+  container: Container;
+  onPlace: (place: Place) => void;
+}) {
   const { file, bank, sound } = place;
 
   const open = (entry: Entry) =>
@@ -49,7 +56,7 @@ export function ContainerView({ place, container }: { place: Place; container: C
   );
 }
 
-const soundKey = ({ id, language, file }: Entry) => `${id} ${language} ${file.size}`;
+const soundKey = ({ id, language, size }: Entry) => `${id} ${language} ${size}`;
 
 interface ListProps {
   readonly picked: Entry | null;

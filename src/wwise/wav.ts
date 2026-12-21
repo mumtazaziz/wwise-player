@@ -88,15 +88,18 @@ function decodePtadpcm({ data, format, totalSamples }: AdpcmSound): Bytes {
 /**
  * Writes a WAVE file. The speakers are in the same order as in the WEM.
  *
- * - PCM is copied as it is.
+ * - PCM is copied as it is. Its samples are a slice of the WEM, so they aren't even read.
  * - IMA ADPCM is only put in another order.
  * - PTADPCM is decoded to PCM, because there is no WAVE format for it that players know.
+ *
+ * @param wem The file that the sound was opened from
  */
-export function writeWav(sound: PcmSound | AdpcmSound): Blob {
-  let { data } = sound;
+export function writeWav(sound: PcmSound | AdpcmSound, wem: Blob): Blob {
+  let data: Blob | Bytes;
   let format: DataView<ArrayBuffer>;
   if (sound.kind === "pcm") {
     format = makePcmFormat(sound, sound.format.bitsPerSample);
+    data = wem.slice(sound.dataStart, sound.dataStart + sound.dataSize);
   } else if (sound.codec === "ima") {
     format = makeImaFormat(sound);
     data = interleaveIma(sound);
@@ -104,6 +107,7 @@ export function writeWav(sound: PcmSound | AdpcmSound): Blob {
     format = makePcmFormat(sound, 16);
     data = decodePtadpcm(sound);
   }
+  const size = data instanceof Blob ? data.size : data.length;
   const fact = new DataView(new ArrayBuffer(4));
   fact.setUint32(0, sound.totalSamples, true);
   const chunks = [
@@ -112,9 +116,9 @@ export function writeWav(sound: PcmSound | AdpcmSound): Blob {
   ];
 
   const header = concat([asciiBytes("RIFF\0\0\0\0WAVE"), ...chunks, asciiBytes("data\0\0\0\0")]);
-  const padding = data.length % 2;
+  const padding = size % 2;
   const view = new DataView(header.buffer);
-  view.setUint32(4, header.length - 8 + data.length + padding, true);
-  view.setUint32(header.length - 4, data.length, true);
+  view.setUint32(4, header.length - 8 + size + padding, true);
+  view.setUint32(header.length - 4, size, true);
   return new Blob([header, data, new Uint8Array(padding)], { type: "audio/wav" });
 }

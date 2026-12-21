@@ -1,27 +1,10 @@
 import { bitLength, BitReader, BitWriter, copyBits } from "./bits";
 import { type Bytes, concat } from "./bytes";
-import { PACKED_CODEBOOK_COUNT, PACKED_CODEBOOKS } from "./codebooks";
+import type { CodebookLibrary } from "./codebooks";
 import { WwiseError } from "./errors";
 import type { CodebookUse, PacketIndex, PacketSound, WemFile, WemFormat } from "./sound";
 
 const VORBIS_FORMAT_SIZE = 66;
-
-/** Wwise's codebook library, unpacked on first use. */
-let codebookLibrary: Bytes[] | null = null;
-
-function getCodebookLibrary(): Bytes[] {
-  if (!codebookLibrary) {
-    const bytes = Uint8Array.from(atob(PACKED_CODEBOOKS), (c) => c.charCodeAt(0));
-    const sizes = new DataView(bytes.buffer);
-    let offset = PACKED_CODEBOOK_COUNT * 2;
-    codebookLibrary = Array.from({ length: PACKED_CODEBOOK_COUNT }, (_, i) => {
-      const start = offset;
-      offset += sizes.getUint16(i * 2, true);
-      return bytes.subarray(start, offset);
-    });
-  }
-  return codebookLibrary;
-}
 
 /** The number of multiplicands in a lattice codebook: the largest r where r^dimensions <= entries. */
 function latticeValueCount(entries: number, dimensions: number): number {
@@ -101,10 +84,10 @@ function buildCommentHeader(): Bytes {
 function rebuildSetupHeader(
   packed: Bytes,
   channels: number,
+  library: CodebookLibrary,
 ): { setup: Bytes; codebooks: CodebookUse[]; modeLong: number[] } {
   const input = new BitReader(packed);
   const output = startVorbisHeader(5);
-  const library = getCodebookLibrary();
 
   // Codebooks: 10-bit indices in the WEM, whole tables in Xiph's header
   const codebooks: CodebookUse[] = [];
@@ -212,7 +195,7 @@ function countBits(value: number): number {
   return count;
 }
 
-export function openVorbis(file: WemFile): PacketSound {
+export function openVorbis(file: WemFile, library: CodebookLibrary): PacketSound {
   const { format, fmt, data } = file;
   if (fmt.byteLength !== VORBIS_FORMAT_SIZE)
     throw new WwiseError({
@@ -236,7 +219,7 @@ export function openVorbis(file: WemFile): PacketSound {
   if (setupEnd > data.length)
     throw new WwiseError({ message: "The file ends before the Vorbis setup packet does." });
   const packedSetup = data.subarray(seekTableSize + 2, setupEnd);
-  const { setup, codebooks, modeLong } = rebuildSetupHeader(packedSetup, format.channels);
+  const { setup, codebooks, modeLong } = rebuildSetupHeader(packedSetup, format.channels, library);
 
   const packets = indexVorbisPackets(view, firstPacket, blockSizes, modeLong);
   const totalSamples = Math.min(statedSamples, packets.end);
@@ -262,6 +245,7 @@ export function openVorbis(file: WemFile): PacketSound {
       setup,
       packedSetupSize: packedSetup.length,
       codebooks,
+      librarySize: library.length,
       modes: modeLong.length,
       blockSizes,
     },
