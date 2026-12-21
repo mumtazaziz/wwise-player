@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { ReactNode } from "react";
 import { progressAtom } from "../state";
-import { PACKED_CODEBOOK_COUNT } from "../wwise/codebooks";
 import type { PacketSound, Sound, VorbisRebuild } from "../wwise/sound";
 import { packetAtTime } from "../wwise/webm";
 import { formatNumber, formatSize } from "./format";
@@ -112,14 +111,14 @@ function Headers({ vorbis }: { vorbis: VorbisRebuild }) {
   );
 }
 
-function Codebooks({ vorbis: { codebooks } }: { vorbis: VorbisRebuild }) {
+function Codebooks({ vorbis: { codebooks, librarySize } }: { vorbis: VorbisRebuild }) {
   const packedSize = codebooks.reduce((size, codebook) => size + codebook.packedSize, 0);
   return (
     <>
       <Heading>Codebooks</Heading>
       <p>
         This sound uses {codebooks.length} codebooks. The WEM names each one with a 10-bit number,
-        and the runtime looks it up in its library of {PACKED_CODEBOOK_COUNT}. These take{" "}
+        and the runtime looks it up in its library of {librarySize}. These take{" "}
         {formatSize(packedSize)} there:
       </p>
       <p className="font-mono text-sm text-quiet [word-spacing:0.4em]">

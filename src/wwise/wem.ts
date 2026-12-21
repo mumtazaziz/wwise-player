@@ -1,5 +1,6 @@
 import { ADPCM_BLOCK_SAMPLES, ADPCM_BLOCK_SIZE } from "./adpcm";
 import { readTag } from "./bytes";
+import { type CodebookLibrary, loadCodebooks } from "./codebooks";
 import { WwiseError } from "./errors";
 import { openOggOpus } from "./oggopus";
 import { openOpus, OPUS_RATE } from "./opus";
@@ -20,7 +21,7 @@ export const CODEC_NAMES: Readonly<Record<Codec, string>> = {
 };
 
 /** Whether the samples are stored as they are. */
-export const isPlainPcm = (codec: Codec): boolean =>
+export const isPlainPcm = (codec: Codec): codec is PcmSound["codec"] =>
   codec === "pcm" || codec === "pcm24" || codec === "float";
 
 /** An ordinary WAVE file has the speaker mask where a WEM has its channel configuration. */
@@ -161,55 +162,110 @@ export function summarizeWem(head: DataView<ArrayBuffer>, fileSize: number): Wem
   };
 }
 
-/** Finds the packets of a sound and rebuilds its codec headers, or finds its samples. */
-export function openWem(buffer: ArrayBuffer): Sound {
+/**
+ * Enough to find the samples of PCM, even after a seek chunk. If the data chunk comes later, the
+ * whole file is read instead.
+ */
+const PCM_HEAD_SIZE = 64 * 1024;
+
+/** The codec, if the start of a file says it. */
+function peekCodec(head: DataView<ArrayBuffer>): Codec | null {
+  try {
+    return getCodec(parseFormat(readChunks(head).fmt));
+  } catch {
+    return null; // Opening the whole file says what is wrong
+  }
+}
+
+/**
+ * Opens a sound in a file. Plain PCM needs only the header, because its samples are copied as they
+ * are. Other codecs read the whole file, and Vorbis loads the codebooks too.
+ */
+export async function openWemFile(file: Blob): Promise<Sound> {
+  const head = await file.slice(0, PCM_HEAD_SIZE).arrayBuffer();
+  const codec = peekCodec(new DataView(head));
+  if (codec !== null && isPlainPcm(codec)) return openParsed(head, file.size, null);
+  const codebooks = codec === "vorbis" ? await loadCodebooks() : null;
+  return openParsed(await file.arrayBuffer(), file.size, codebooks);
+}
+
+/**
+ * Finds the packets of a sound and rebuilds its codec headers, or finds its samples.
+ *
+ * @param codebooks Needed for Vorbis
+ */
+export function openWem(buffer: ArrayBuffer, codebooks: CodebookLibrary | null = null): Sound {
+  return openParsed(buffer, buffer.byteLength, codebooks);
+}
+
+/**
+ * @param buffer The whole file, or for plain PCM at least its start up to the data chunk
+ * @param fileSize Of the whole file
+ */
+function openParsed(
+  buffer: ArrayBuffer,
+  fileSize: number,
+  codebooks: CodebookLibrary | null,
+): Sound {
   const { fmt, seek, dataStart, dataSize } = readChunks(new DataView(buffer));
   const format = parseFormat(fmt);
-  const available = Math.min(dataSize, buffer.byteLength - dataStart);
+  const available = Math.max(0, Math.min(dataSize, fileSize - dataStart));
   const file: WemFile = {
     format,
     fmt,
     seek,
-    data: new Uint8Array(buffer, dataStart, available),
+    data: new Uint8Array(buffer, dataStart, Math.min(available, buffer.byteLength - dataStart)),
     truncated: available < dataSize,
   };
 
   const codec = getCodec(format);
-  const sound =
-    codec === "vorbis"
-      ? openVorbis(file)
-      : codec === "opus"
-        ? openOpus(file)
-        : codec === "ogg-opus"
-          ? openOggOpus(file)
-          : openPcm(file, codec);
+  let sound: Sound;
+  if (codec === "vorbis") {
+    if (!codebooks) throw new WwiseError({ message: "The Vorbis codebooks are not loaded." });
+    sound = openVorbis(file, codebooks);
+  } else if (codec === "opus") sound = openOpus(file);
+  else if (codec === "ogg-opus") sound = openOggOpus(file);
+  else if (isPlainPcm(codec)) sound = openPcm(file, codec, dataStart, available);
+  else sound = openAdpcm(file, codec);
   if (sound.totalSamples <= 0)
     throw new WwiseError({ message: "This WEM has no complete piece of audio." });
   return sound;
 }
 
-function openPcm(file: WemFile, codec: (PcmSound | AdpcmSound)["codec"]): PcmSound | AdpcmSound {
-  const { format, fmt, data } = file;
-  const present = countSamples(format, codec, data.length);
+/** Takes the parts of a sound that all samples have. */
+function getSampleBase(file: WemFile, codec: (PcmSound | AdpcmSound)["codec"], size: number) {
+  const { format, fmt } = file;
+  const present = countSamples(format, codec, size);
   const totalSamples = Math.min(getStatedSamples(fmt, codec) ?? Infinity, present);
-  const base = {
+  return {
     format,
     totalSamples,
     duration: totalSamples / format.sampleRate,
     truncated: file.truncated,
   };
+}
 
-  const blockAlign = fmt.getUint16(12, true);
-  if (codec === "ptadpcm" || codec === "ima") {
-    if (blockAlign !== format.channels * ADPCM_BLOCK_SIZE) {
-      throw new WwiseError({
-        message: "This WEM has an ADPCM block size that Wwise does not use.",
-      });
-    }
-    return { ...base, kind: "adpcm", codec, data };
-  }
-  if (codec === "pcm24" && blockAlign !== format.channels * 3)
+/** @param available Bytes of samples in the file, which need not have been read */
+function openPcm(
+  file: WemFile,
+  codec: PcmSound["codec"],
+  dataStart: number,
+  available: number,
+): PcmSound {
+  const { format, fmt } = file;
+  const base = getSampleBase(file, codec, available);
+  if (codec === "pcm24" && fmt.getUint16(12, true) !== format.channels * 3)
     throw new WwiseError({ message: "24-bit PCM with padded samples is not supported." });
-  const size = (totalSamples * format.channels * format.bitsPerSample) / 8;
-  return { ...base, kind: "pcm", codec, data: data.subarray(0, size) };
+  const dataSize = (base.totalSamples * format.channels * format.bitsPerSample) / 8;
+  return { ...base, kind: "pcm", codec, dataStart, dataSize };
+}
+
+function openAdpcm(file: WemFile, codec: AdpcmSound["codec"]): AdpcmSound {
+  const { format, fmt, data } = file;
+  if (fmt.getUint16(12, true) !== format.channels * ADPCM_BLOCK_SIZE) {
+    throw new WwiseError({
+      message: "This WEM has an ADPCM block size that Wwise does not use.",
+    });
+  }
+  return { ...getSampleBase(file, codec, data.length), kind: "adpcm", codec, data };
 }

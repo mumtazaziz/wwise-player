@@ -1,12 +1,15 @@
 /**
- * Makes src/wwise/codebooks.ts from the source code of aoTuV, a variant of the Vorbis encoder.
+ * Makes src/wwise/codebooks.bin from the source code of aoTuV, a variant of the Vorbis encoder.
  *
  * Wwise numbers the codebooks of aoTuV beta 6.03 in the order of three of its header files. To run
  * this, unpack https://ao-yumi.github.io/aotuv_web/source_code/libvorbis-aotuv_b6.03.tar.bz2
  * (SHA-256 95455420f07e4b3abdf32bda9f5921e9ed3f1afdc3739098dc090150a42fd7fd), then:
  *
  *     vpx scripts/make-codebooks.ts <the unpacked folder>
- *     vp fmt src/wwise/codebooks.ts
+ *
+ * The file is a little-endian u16 count of codebooks, then the u16 size of each, then the codebooks
+ * themselves, each in Wwise's compact form: see unpackCodebooks in codebooks.ts. It is aoTuV's code,
+ * under the license that this also copies to public/aotuv-license.txt.
  */
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -132,27 +135,12 @@ if (!folder) throw new Error("Give the folder of the aoTuV source code.");
 const codebooks = HEADERS.flatMap((header) =>
   readCodebooks(readFileSync(join(folder, "lib/books", header), "utf8")),
 ).map(packCodebook);
-const sizes = Buffer.alloc(codebooks.length * 2);
-codebooks.forEach((codebook, i) => sizes.writeUInt16LE(codebook.length, i * 2));
-const data = Buffer.concat([sizes, ...codebooks]).toString("base64");
-
+const head = Buffer.alloc(2 + codebooks.length * 2);
+head.writeUInt16LE(codebooks.length, 0);
+codebooks.forEach((codebook, i) => head.writeUInt16LE(codebook.length, 2 + i * 2));
 writeFileSync(
-  join(import.meta.dirname, "../src/wwise/codebooks.ts"),
-  `/**
- * The Vorbis codebooks that WEM files refer to by index instead of storing them. They are those of
- * aoTuV beta 6.03. Made by scripts/make-codebooks.ts: do not edit.
- *
- * aoTuV - Copyright (c) 2003-2011 Aoyumi
- * libvorbis - Copyright (c) 2002-2010 Xiph.org Foundation
- * Available under the BSD-style license in public/aotuv-license.txt.
- *
- * Base64 of PACKED_CODEBOOK_COUNT little-endian u16 sizes, followed by the codebooks themselves.
- * Each codebook is in Wwise's compact form: see expandCodebook in vorbis.ts.
- */
-export const PACKED_CODEBOOK_COUNT = ${codebooks.length};
-export const PACKED_CODEBOOKS =
-  "${data}";
-`,
+  join(import.meta.dirname, "../src/wwise/codebooks.bin"),
+  Buffer.concat([head, ...codebooks]),
 );
 copyFileSync(join(folder, "COPYING"), join(import.meta.dirname, "../public/aotuv-license.txt"));
 console.log(`Wrote ${codebooks.length} codebooks.`);

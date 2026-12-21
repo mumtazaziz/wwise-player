@@ -5,7 +5,8 @@ import { INITIAL_PROGRESS, openPlayback, type Progress } from "./player/playback
 import { download } from "./ui/download";
 import { describe, type Entry, openContainer } from "./wwise/container";
 import { attempt, toWwiseError } from "./wwise/errors";
-import { openWem } from "./wwise/wem";
+import { writeWav } from "./wwise/wav";
+import { openWemFile } from "./wwise/wem";
 
 /** What the user is looking at. */
 export interface Place {
@@ -16,8 +17,6 @@ export interface Place {
   /** The sound that was picked from the list, if it is a package or bank */
   readonly sound: Entry | null;
 }
-
-export const placeAtom = Atom.keepAlive(Atom.make<Place | null>(null));
 
 /**
  * Makes one atom for each file. Atom.family is no good for this: it compares keys by their
@@ -41,15 +40,20 @@ export const descriptionAtom = perFile((file) =>
 );
 
 export const soundAtom = perFile((file) =>
-  Atom.make(
-    Effect.tryPromise({ try: () => file.arrayBuffer(), catch: toWwiseError }).pipe(
-      Effect.flatMap((buffer) => attempt(() => openWem(buffer))),
+  Atom.make(Effect.tryPromise({ try: () => openWemFile(file), catch: toWwiseError })),
+);
+
+/**
+ * The sound as an ordinary audio file: Ogg or WAV. The WAV file of plain PCM is just a header and a
+ * slice of the WEM, so it is made here. Anything else goes through the whole sound, in a worker.
+ */
+const exportAtom = perFile((file) =>
+  Atom.make((get) =>
+    Effect.flatMap(get.result(soundAtom(file)), (sound) =>
+      sound.kind === "pcm" ? attempt(() => writeWav(sound, file)) : exportWem(file),
     ),
   ),
 );
-
-/** The sound as an ordinary audio file: Ogg or WAV. */
-const exportAtom = perFile((file) => Atom.make(exportWem(file)));
 
 /** Saves the sound under a name, and shows how that went. */
 export const downloadAtom = perFile((file) =>

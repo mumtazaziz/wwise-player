@@ -1,12 +1,14 @@
 import { expect, test } from "vite-plus/test";
+import { readFileSync } from "node:fs";
 import { decodeAdpcm } from "../src/wwise/adpcm";
 import { asciiBytes, concat, readTag } from "../src/wwise/bytes";
+import { unpackCodebooks } from "../src/wwise/codebooks";
 import { decodeToPieces } from "../src/wwise/mp4";
 import { muxOgg } from "../src/wwise/ogg";
 import type { AdpcmSound, PacketSound, PcmSound, Sound } from "../src/wwise/sound";
 import { writeWav } from "../src/wwise/wav";
 import { clusterEnd, muxInit, packetAtTime } from "../src/wwise/webm";
-import { openWem, summarizeWem } from "../src/wwise/wem";
+import { openWem, openWemFile, summarizeWem } from "../src/wwise/wem";
 import { makeOggPage, makeWem, pack } from "./files";
 
 function expectKind(sound: Sound, kind: "pcm"): PcmSound;
@@ -23,7 +25,7 @@ test("keeps PCM samples as they are", async () => {
   const sound = expectKind(openWem(wem.buffer), "pcm");
   expect(sound).toMatchObject({ codec: "pcm", totalSamples: 2, truncated: false });
 
-  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  const wav = new DataView(await writeWav(sound, new Blob([wem])).arrayBuffer());
   expect(wav.byteLength).toBe(58 + data.length);
   expect(wav.getUint32(4, true)).toBe(wav.byteLength - 8);
   expect(wav.getUint16(20, true)).toBe(1);
@@ -37,7 +39,7 @@ test("keeps 24-bit PCM samples as they are", async () => {
   const sound = expectKind(openWem(wem.buffer), "pcm");
   expect(sound).toMatchObject({ codec: "pcm24", totalSamples: 2 });
 
-  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  const wav = new DataView(await writeWav(sound, new Blob([wem])).arrayBuffer());
   expect(wav.getUint16(32, true)).toBe(6);
   expect(wav.getUint16(34, true)).toBe(24);
   expect(new Uint8Array(wav.buffer, 58)).toEqual(data.subarray(0, 12));
@@ -49,10 +51,60 @@ test("names the speakers of surround PCM in the WAV header", async () => {
   const sound = expectKind(openWem(wem.buffer), "pcm");
   expect(sound).toMatchObject({ codec: "float", totalSamples: 1 });
 
-  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  const wav = new DataView(await writeWav(sound, new Blob([wem])).arrayBuffer());
   expect(wav.getUint16(20, true)).toBe(0xfffe);
   expect(wav.getUint32(40, true)).toBe(0x60f);
   expect(wav.getUint16(44, true)).toBe(3);
+});
+
+/** A file that counts the bytes read from it. */
+class CountingBlob extends Blob {
+  read = 0;
+  override slice(start?: number, end?: number, type?: string): Blob {
+    const part = super.slice(start, end, type);
+    const count = (size: number) => (this.read += size);
+    return new (class extends Blob {
+      override arrayBuffer() {
+        count(part.size);
+        return part.arrayBuffer();
+      }
+    })([part]);
+  }
+  override arrayBuffer() {
+    this.read += this.size;
+    return super.arrayBuffer();
+  }
+}
+
+test("reads only the header of PCM, and slices the samples into the WAV file", async () => {
+  const data = Uint8Array.from({ length: 300_000 }, (_, i) => i * 13);
+  const wem = makeWem({ tag: 0xfffe, channels: 2, blockAlign: 4, data });
+  const file = new CountingBlob([wem]);
+  const sound = expectKind(await openWemFile(file), "pcm");
+  expect(sound).toMatchObject({ totalSamples: 75_000, dataSize: data.length });
+  expect(file.read).toBeLessThan(100_000);
+
+  const wav = await writeWav(sound, file).arrayBuffer();
+  expect(new Uint8Array(wav, 58)).toEqual(data);
+});
+
+test("slices whole samples of truncated PCM", async () => {
+  const data = Uint8Array.from({ length: 4000 }, (_, i) => i);
+  const wem = makeWem({ tag: 0xfffe, channels: 2, blockAlign: 4, data }).slice(0, -3);
+  const file = new Blob([wem]);
+  const sound = expectKind(await openWemFile(file), "pcm");
+  expect(sound).toMatchObject({ truncated: true, totalSamples: 999 });
+  const wav = new DataView(await writeWav(sound, file).arrayBuffer());
+  expect(wav.byteLength).toBe(58 + 3996);
+  expect(wav.getUint32(54, true)).toBe(3996);
+});
+
+test("unpacks the Vorbis codebooks", () => {
+  const library = unpackCodebooks(
+    readFileSync(new URL("../src/wwise/codebooks.bin", import.meta.url)),
+  );
+  expect(library).toHaveLength(598);
+  expect(library.every((codebook) => codebook.length > 0)).toBe(true);
 });
 
 /** Decodes the whole sound through the pieces for playback, and takes the samples out of them. */
@@ -88,7 +140,7 @@ test("decodes PTADPCM", async () => {
   const sound = expectKind(openWem(wem.buffer), "adpcm");
   expect(decode(sound)).toEqual([0, 10, 48, -26]);
 
-  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  const wav = new DataView(await writeWav(sound, new Blob([wem])).arrayBuffer());
   expect(wav.getUint16(20, true)).toBe(1);
   expect(wav.getUint16(32, true)).toBe(2);
   expect(wav.getUint16(34, true)).toBe(16);
@@ -105,7 +157,7 @@ test("decodes IMA ADPCM", async () => {
   expect(sound.totalSamples).toBe(64);
   expect(decode(sound).slice(0, 6)).toEqual([100, -100, 113, -113, 111, -115]);
 
-  const wav = new DataView(await writeWav(sound).arrayBuffer());
+  const wav = new DataView(await writeWav(sound, new Blob([wem])).arrayBuffer());
   expect(wav.getUint16(20, true)).toBe(0x69);
   expect(wav.getUint16(38, true)).toBe(64);
   expect(readTag(wav, 52)).toBe("data");
