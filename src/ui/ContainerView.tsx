@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 
-import { containerAtom, type Place } from "../state";
-import type { Container, Entry } from "../wwise/container";
+import { containerAtom, type Place } from "@/state";
+import type { Container, Entry } from "@/wwise/container";
+
 import { EntryList } from "./EntryList";
 import { formatCount } from "./format";
 import { Loaded } from "./Message";

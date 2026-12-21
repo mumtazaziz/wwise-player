@@ -1,7 +1,7 @@
-import { toWwiseError } from "../wwise/errors";
-import { muxOgg } from "../wwise/ogg";
-import { writeWav } from "../wwise/wav";
-import { openWemFile } from "../wwise/wem";
+import { toWwiseError } from "@/wwise/errors";
+import { muxOgg } from "@/wwise/ogg";
+import { writeWav } from "@/wwise/wav";
+import { openWemFile } from "@/wwise/wem";
 
 /** What the worker answers: a file, or why it couldn't be made. */
 export type ExportReply =

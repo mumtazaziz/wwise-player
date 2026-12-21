@@ -1,8 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 
-import type { Range } from "../player/ranges";
-import { progressAtom } from "../state";
-import type { PacketSound } from "../wwise/sound";
+import type { Range } from "@/player/ranges";
+import { progressAtom } from "@/state";
+import type { PacketSound } from "@/wwise/sound";
+
 import { formatNumber } from "./format";
 
 /** Shows which parts have been remuxed, and which of those are in the source buffer now. */

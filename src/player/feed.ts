@@ -1,7 +1,8 @@
 import { Effect, Queue } from "effect";
 
-import { attempt, WwiseError } from "../wwise/errors";
-import type { SoundPieces } from "../wwise/pieces";
+import { attempt, WwiseError } from "@/wwise/errors";
+import type { SoundPieces } from "@/wwise/pieces";
+
 import type { Range } from "./ranges";
 
 /** How far ahead of the playback position to add segments, in seconds. */

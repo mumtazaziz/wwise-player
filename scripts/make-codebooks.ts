@@ -14,8 +14,8 @@
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { bitLength, BitWriter } from "../src/wwise/bits";
-import type { Bytes } from "../src/wwise/bytes";
+import { bitLength, BitWriter } from "@/wwise/bits";
+import type { Bytes } from "@/wwise/bytes";
 
 interface Codebook {
   readonly dimensions: number;

@@ -2,10 +2,11 @@ import { useAtom, useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactNode, useCallback } from "react";
 
-import { downloadAtom, playbackAtom, progressAtom, soundAtom } from "../state";
-import type { Sound } from "../wwise/sound";
-import { getSpeakers, VORBIS_OUTPUT_ORDER } from "../wwise/speakers";
-import { CODEC_NAMES } from "../wwise/wem";
+import { downloadAtom, playbackAtom, progressAtom, soundAtom } from "@/state";
+import type { Sound } from "@/wwise/sound";
+import { getSpeakers, VORBIS_OUTPUT_ORDER } from "@/wwise/speakers";
+import { CODEC_NAMES } from "@/wwise/wem";
+
 import { BufferStrip } from "./BufferStrip";
 import { download } from "./download";
 import { formatNumber, formatTime } from "./format";

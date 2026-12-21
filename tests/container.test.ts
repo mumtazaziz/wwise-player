@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { openBank, openContainer, openPackage, describe } from "../src/wwise/container";
-import { getIds } from "../src/wwise/names";
+import { openBank, openContainer, openPackage, describe } from "@/wwise/container";
+import { getIds } from "@/wwise/names";
+
 import { makeBank, makePackage, makeWem } from "./files";
 
 const first = makeWem({ tag: 0xfffe, blockAlign: 2, data: new Uint8Array(96000) });

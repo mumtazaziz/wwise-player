@@ -1,6 +1,7 @@
 import { RegistryProvider, useAtomValue } from "@effect/atom-react";
 
-import { containerAtom, type Place } from "../state";
+import { containerAtom, type Place } from "@/state";
+
 import { ContainerView } from "./ContainerView";
 import { Loaded } from "./Message";
 import { SoundView } from "./SoundView";
