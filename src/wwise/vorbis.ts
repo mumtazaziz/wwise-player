@@ -141,7 +141,7 @@ function rebuildSetupHeader(
     copyBits(input, output, 2); // Multiplier, minus 1
     const rangeBits = copyBits(input, output, 4);
     for (const partitionClass of partitionClasses) {
-      for (let n = classDimensions[partitionClass]; n > 0; n--) copyBits(input, output, rangeBits);
+      for (let n = classDimensions[partitionClass]!; n > 0; n--) copyBits(input, output, rangeBits);
     }
   }
 
@@ -295,7 +295,7 @@ function indexVorbisPackets(
     if (start + size > data.byteLength) break;
     if (size > 0) {
       const isLong = modeLong[data.getUint8(start) & 1] ?? 0;
-      const block = blockSizes[isLong];
+      const block = blockSizes[isLong]!;
       offsets.push(start);
       sizes.push(size);
       starts.push(samples);
@@ -331,17 +331,17 @@ function rebuildVorbisPacket(
 ): Bytes {
   const input = data.subarray(
     packets.offsets[index],
-    packets.offsets[index] + packets.sizes[index],
+    packets.offsets[index]! + packets.sizes[index]!,
   );
 
   let header = 0; // The type bit is 0
   let headerBits = 1;
   if (modes > 1)
     // Xiph leaves the mode out if there is just one; Wwise doesn't
-    header |= (input[0] & 1) << headerBits++;
+    header |= (input[0]! & 1) << headerBits++;
   if (packets.long[index]) {
-    const previous = packets.long[Math.max(index - 1, 0)];
-    const next = packets.long[Math.min(index + 1, packets.count - 1)];
+    const previous = packets.long[Math.max(index - 1, 0)]!;
+    const next = packets.long[Math.min(index + 1, packets.count - 1)]!;
     header |= previous << headerBits++;
     header |= next << headerBits++;
   }
@@ -350,12 +350,12 @@ function rebuildVorbisPacket(
   const output = new Uint8Array(input.length + (shift > 0 ? 1 : 0));
   let carry = 0;
   for (let i = 0; i < input.length; i++) {
-    const bits = ((i === 0 ? input[0] & 0xfe : input[i]) << shift) | carry;
+    const bits = ((i === 0 ? input[0]! & 0xfe : input[i]!) << shift) | carry;
     output[i] = bits;
     carry = bits >> 8;
   }
   if (shift > 0) output[input.length] = carry;
-  output[0] |= header;
+  output[0]! |= header;
   return output;
 }
 

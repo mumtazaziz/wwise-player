@@ -22,7 +22,7 @@ export function connectSpeakers(
 
   source.connect(splitter);
   for (let output = 0; output < channels; output++) {
-    const [, left, right] = speakers[order ? order[output] : output];
+    const [, left, right] = speakers[order?.[output] ?? output]!;
     for (const [side, volume] of [left, right].entries()) {
       if (volume > 0) {
         const gain = new GainNode(context, { gain: volume });

@@ -28,14 +28,14 @@ const CRC16_TABLE = makeCrcTable(16, 0x8005);
 
 function crc8(bytes: Bytes): number {
   let value = 0;
-  for (let i = 0; i < bytes.length; i++) value = CRC8_TABLE[value ^ bytes[i]];
+  for (let i = 0; i < bytes.length; i++) value = CRC8_TABLE[value ^ bytes[i]!]!;
   return value;
 }
 
 function crc16(bytes: Bytes): number {
   let value = 0;
   for (let i = 0; i < bytes.length; i++)
-    value = ((value << 8) & 0xffff) ^ CRC16_TABLE[(value >> 8) ^ bytes[i]];
+    value = ((value << 8) & 0xffff) ^ CRC16_TABLE[(value >> 8) ^ bytes[i]!]!;
   return value;
 }
 
@@ -86,8 +86,8 @@ export function makeFlacFrame(samples: Int16Array, channels: number, index: numb
   for (let channel = 0; channel < channels; channel++) {
     frame[offset++] = VERBATIM;
     for (let i = channel; i < samples.length; i += channels) {
-      frame[offset++] = samples[i] >> 8;
-      frame[offset++] = samples[i];
+      frame[offset++] = samples[i]! >> 8;
+      frame[offset++] = samples[i]!;
     }
   }
   const checksum = crc16(frame.subarray(0, offset));

@@ -19,8 +19,7 @@ test.each([true, false])("opens a bank (with expected sizes: %s)", async (expect
     ["11", "sound"],
     ["22", "sound"],
   ]);
-  expect(await readBytes(entries[0].file)).toEqual(first);
-  expect(await readBytes(entries[1].file)).toEqual(second);
+  expect(await Promise.all(entries.map(({ file }) => readBytes(file)))).toEqual([first, second]);
 });
 
 test("opens a bank without sounds", async () => {
@@ -43,9 +42,11 @@ test("opens a package", async () => {
     ["6", "sound", "english"],
     ["18446744073709551615", "sound", ""],
   ]);
-  expect(await readBytes(entries[0].file)).toEqual(bank);
-  expect(await readBytes(entries[1].file)).toEqual(first);
-  expect(await readBytes(entries[2].file)).toEqual(second);
+  expect(await Promise.all(entries.map(({ file }) => readBytes(file)))).toEqual([
+    bank,
+    first,
+    second,
+  ]);
 });
 
 test("describes files", async () => {

@@ -153,7 +153,7 @@ test("finds Opus packets and remuxes them", async () => {
   expect(clusterEnd(sound, 0)).toBeGreaterThan(0);
 
   const packet = packetAtTime(sound, 1);
-  expect(sound.packets.starts[packet] / 48000).toBeLessThanOrEqual(1);
+  expect(sound.packets.starts[packet]! / 48000).toBeLessThanOrEqual(1);
 
   const ogg = new DataView(await muxOgg(sound).arrayBuffer());
   expect(readTag(ogg, 0)).toBe("OggS");

@@ -26,7 +26,7 @@ const OGG_CRC_TABLE = Uint32Array.from({ length: 256 }, (_, i) => {
 function oggChecksum(bytes: Bytes): number {
   let value = 0;
   for (let i = 0; i < bytes.length; i++)
-    value = (value << 8) ^ OGG_CRC_TABLE[(value >>> 24) ^ bytes[i]];
+    value = (value << 8) ^ OGG_CRC_TABLE[(value >>> 24) ^ bytes[i]!]!;
   return value >>> 0;
 }
 
@@ -118,7 +118,7 @@ export function muxOgg(sound: PacketSound): Blob {
   const scale = vorbis ? 1 : OPUS_RATE / sound.format.sampleRate;
   const soundEnd = codecDelay + totalSamples;
   for (let i = 0; i < packets.count; i++) {
-    const end = i + 1 < packets.count ? packets.starts[i + 1] : packets.end;
+    const end = i + 1 < packets.count ? packets.starts[i + 1]! : packets.end;
     writer.addPacket(sound.getPacket(i), Math.round(Math.min(end, soundEnd) * scale));
     if (end >= soundEnd) break;
     // The position of the first page says where the sound starts, and that of the last where it

@@ -66,7 +66,7 @@ function interleaveIma({ data, format }: AdpcmSound): Bytes {
     const word = inBlock >> 2;
     const channel = word % channels;
     const inChannel = Math.floor(word / channels) * 4 + (inBlock & 3);
-    output[i] = data[i - inBlock + channel * ADPCM_BLOCK_SIZE + inChannel];
+    output[i] = data[i - inBlock + channel * ADPCM_BLOCK_SIZE + inChannel]!;
   }
   return output;
 }

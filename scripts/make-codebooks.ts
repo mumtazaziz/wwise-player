@@ -49,25 +49,36 @@ function readCodebooks(source: string): Codebook[] {
       .filter(Boolean);
 
   const arrays = new Map<string, number[]>();
-  for (const [, name, items] of text.matchAll(/(?:long|char)\s+(\w+)\[\]\s*=\s*\{([^}]*)\}/g))
+  for (const [, name = "", items = ""] of text.matchAll(
+    /(?:long|char)\s+(\w+)\[\]\s*=\s*\{([^}]*)\}/g,
+  ))
     arrays.set(name, split(items).map(Number));
 
   return Array.from(
     text.matchAll(/static_codebook\s+(\w+)\s*=\s*\{([^}]*)\}/g),
-    ([, name, items]) => {
+    ([, name, items = ""]) => {
       const fields = split(items).map((field) => field.replace(/^\([^)]*\)\s*/, "")); // Casts
-      const [dimensions, entries] = fields.map(Number);
-      const lengths = arrays.get(fields[2]);
-      const [lookupType, minimum, delta, valueBits, cumulative] = fields.slice(3, 8).map(Number);
-      const values = arrays.get(fields[8]);
+      const number = (index: number) => Number(fields[index]);
+      const entries = number(1);
+      const lengths = arrays.get(fields[2] ?? "");
+      const lookupType = number(3);
+      const values = arrays.get(fields[8] ?? "");
       if (lengths?.length !== entries || lookupType > 1 || (lookupType === 1 && !values))
         throw new Error(`Cannot read the codebook ${name}.`);
       return {
-        dimensions,
+        dimensions: number(0),
         entries,
         lengths,
         lookup:
-          values && lookupType === 1 ? { minimum, delta, valueBits, cumulative, values } : null,
+          values && lookupType === 1
+            ? {
+                minimum: number(4),
+                delta: number(5),
+                valueBits: number(6),
+                cumulative: number(7),
+                values,
+              }
+            : null,
       };
     },
   );
@@ -79,13 +90,16 @@ function packCodebook({ dimensions, entries, lengths, lookup }: Codebook): Bytes
   output.write(dimensions, 4);
   output.write(entries, 14);
 
-  const ordered = lengths.every((length, i) => length > 0 && (i === 0 || length >= lengths[i - 1]));
+  const ordered = lengths.every(
+    (length, i) => length > 0 && (i === 0 || length >= lengths[i - 1]!),
+  );
   output.write(Number(ordered), 1);
   if (ordered) {
     // How many codewords there are of each length
-    output.write(lengths[0] - 1, 5);
+    const [shortest = 0] = lengths;
+    output.write(shortest - 1, 5);
     let entry = 0;
-    for (let length = lengths[0]; entry < entries; length++) {
+    for (let length = shortest; entry < entries; length++) {
       const count = lengths.filter((other) => other === length).length;
       output.write(count, bitLength(entries - entry));
       entry += count;

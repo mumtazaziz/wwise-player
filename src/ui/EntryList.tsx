@@ -75,7 +75,7 @@ export function EntryList({
       >
         <ul className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ index, key, start }) => {
-            const entry = found[index];
+            const entry = found[index]!;
             return (
               <li
                 key={key}

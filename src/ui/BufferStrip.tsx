@@ -15,7 +15,7 @@ export function BufferStrip({ file, sound }: { file: Blob; sound: PacketSound })
         {remuxed.map(([from, to]) => (
           <Segment
             key={from}
-            range={[starts[from] / end, (to < count ? starts[to] : end) / end]}
+            range={[starts[from]! / end, (to < count ? starts[to]! : end) / end]}
             className="bg-remuxed"
           />
         ))}

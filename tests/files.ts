@@ -105,7 +105,7 @@ export function makePackage(tables: {
   return concat([
     asciiBytes("AKPK"),
     pack([4, headerSize - 8], [4, 1], [4, languages.length]),
-    pack([4, sizes[0]], [4, sizes[1]], [4, sizes[2]]),
+    pack(...sizes.map((size): Field => [4, size])),
     languages,
     makeTable(banks, 4),
     makeTable(sounds, 4),
